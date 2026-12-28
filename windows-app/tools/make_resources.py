@@ -25,9 +25,19 @@ def draw_icon(size):
     return img.resize((size,size),Image.LANCZOS)
 
 sizes=[16,24,32,48,64,128,256]
+# Ikona z obrazka Jakuba (szklane H z linią horyzontu i plusem),
+# przycięta do zaokrąglonego kwadratu z przezroczystymi rogami.
+# Plik źródłowy jest w repo, więc workflow na Windows generuje tę
+# samą ikonę; rysowana wersja zostaje tylko jako awaryjny fallback.
+_source=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','icon-source.png')
+_source_img=Image.open(_source).convert('RGBA') if os.path.exists(_source) else None
+def icon_image(size):
+    if _source_img is not None:
+        return _source_img.resize((size,size),Image.LANCZOS)
+    return draw_icon(size)
 pngs=[]
 for sz in sizes:
-    buf=io.BytesIO(); draw_icon(sz).save(buf,'PNG'); pngs.append(buf.getvalue())
+    buf=io.BytesIO(); icon_image(sz).save(buf,'PNG'); pngs.append(buf.getvalue())
 # ICO file
 ico=struct.pack('<HHH',0,1,len(sizes))
 off=6+16*len(sizes)

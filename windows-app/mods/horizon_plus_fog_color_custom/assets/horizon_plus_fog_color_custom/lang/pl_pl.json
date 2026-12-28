@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_fog_color_custom.color": "Kolor mgły",
+  "setting.horizon_plus_fog_color_custom.color.tooltip": "Własny kolor mgły atmosferycznej.",
+  "setting.horizon_plus_fog_color_custom.strength": "Siła koloru mgły",
+  "setting.horizon_plus_fog_color_custom.strength.tooltip": "0 = kolor gry, 1 = pełny wybrany kolor."
+}

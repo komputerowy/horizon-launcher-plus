@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_fog_color_warm.strength": "Siła koloru mgły",
+  "setting.horizon_plus_fog_color_warm.strength.tooltip": "0 = kolor gry, 1 = pełny kolor presetu."
+}

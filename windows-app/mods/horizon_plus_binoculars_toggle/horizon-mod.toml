@@ -1,0 +1,15 @@
+id = "horizon_plus_binoculars_toggle"
+name = "Lornetka przełączana 8×"
+version = "1.0.0"
+description = "Przybliżenie 8× włączane i wyłączane jednym wciśnięciem klawisza, bez trzymania. Klawisz przypiszesz w Opcje > Sterowanie. Mod biblioteki Horizon Launcher Plus (implementacja własna)."
+authors = ["Horizon Launcher Plus"]
+license = "MIT"
+homepage = "https://github.com/komputerowy/horizon-launcher-plus"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_biome_autumn.enabled": "Włącz kolory biomu",
+  "setting.horizon_plus_biome_autumn.enabled.tooltip": "Wyłącz, żeby wróciły kolory gry.",
+  "setting.horizon_plus_biome_autumn.strength": "Siła kolorów",
+  "setting.horizon_plus_biome_autumn.strength.tooltip": "0 = kolory gry, 1 = pełny preset."
+}

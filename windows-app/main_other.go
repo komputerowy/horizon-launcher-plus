@@ -33,5 +33,5 @@ func main() {
 	}
 	fmt.Println(launcherName + " " + launcherVersion +
 		" — GUI działa na Windows (plik .exe).")
-	fmt.Println("Użycie deweloperskie: --selftest | analizuj <plik.jar|.mrpack|.hmod>")
+	fmt.Println("Użycie deweloperskie: --selftest | analizuj <plik.jar|.mrpack|.zip|.hmod>")
 }

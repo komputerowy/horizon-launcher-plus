@@ -122,21 +122,18 @@ func handleCommand(id, code int) {
 		}
 		return
 	}
-	if id == idModForce || id == idSetCheckUpd {
+	if id == idModForce || id == idSetCheckUpd || id == idGameZoomDolly {
 		var hwnd uintptr
-		if id == idModForce {
+		switch id {
+		case idModForce:
 			hwnd = a.modForceCheck
-		} else {
+		case idGameZoomDolly:
+			hwnd = a.zoomDollyCheck
+		default:
 			hwnd = a.setCheckUpd
 		}
 		if hwnd != 0 {
-			checked := sendMessage(hwnd, bmGetCheck, 0, 0) != 0
-			var next uintptr
-			if !checked {
-				next = 1
-			}
-			sendMessage(hwnd, bmSetCheck, next, 0)
-			proc(user32, "InvalidateRect").Call(hwnd, 0, 0)
+			setCheckState(hwnd, !isChecked(hwnd))
 		}
 		return
 	}
@@ -269,6 +266,22 @@ func handleCommand(id, code int) {
 	case idVerRefreshInst, idVerRefreshAvail, idVerInstall, idVerRemove,
 		idVerSetInstance, idVerPrepare:
 		a.versionAction(id)
+	case idLibList:
+		if code == lbnSelChange {
+			a.renderLibraryDetail()
+		} else if code == 2 { // LBN_DBLCLK: szybkie włącz/wyłącz
+			a.libraryAction(idLibToggle)
+		}
+	case idLibSearchEdit:
+		if code == 0x0300 { // EN_CHANGE
+			a.refreshLibrary()
+		}
+	case idLibCategoryCombo:
+		if code == cbnSelChange {
+			a.refreshLibrary()
+		}
+	case idLibInstall, idLibDisable, idLibRefresh, idLibToggle:
+		a.libraryAction(id)
 	case idPackKindCombo:
 		if code == cbnSelChange {
 			a.renderModsAndPacks()
@@ -430,6 +443,7 @@ func benchButton(parent uintptr, text string, x, y, w, h int32, id int) {
 	hwnd := createWindowEx(0, "BUTTON", text, wsChild|wsVisible|wsTabStop|bsOwnerDraw,
 		x, y, w, h, parent, uintptr(id))
 	setFont(hwnd, fontBold)
+	installHoverSubclass(hwnd)
 }
 
 func openBenchmarkWindow(parent uintptr) {
@@ -831,6 +845,9 @@ func main() {
 	proc(user32, "ShowWindow").Call(hwnd, swShow)
 	proc(user32, "UpdateWindow").Call(hwnd)
 	diagTimed("start:pierwsze-okno", processStartedAt, nil)
+	// Jednorazowy skrót na pulpicie — w tle, po pierwszym oknie,
+	// żeby niczego nie opóźniał przy starcie.
+	app.ensureDesktopShortcutAsync()
 	if prevCrash {
 		// Bez modalnego okna przed pętlą komunikatów: baner z przyczyną
 		// pokaże się z kolejki UI po starcie pętli, a watchdog nie zgłosi

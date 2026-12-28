@@ -1,0 +1,605 @@
+[
+  {
+    "id": "horizon_plus_chat_timestamps",
+    "nazwa_pl": "Znaczniki czasu czatu",
+    "opis_pl": "Dokleja godzinę [GG:MM] przed każdą wiadomością czatu, zachowując jej kolory. Strefę czasową i sekundy ustawisz w Configu.",
+    "kategoria": "Czat",
+    "klawisz": "—",
+    "config": "utc_offset (range, domyślnie 1.0); show_seconds (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_chat_hide_system",
+    "nazwa_pl": "Ukryj wiadomości systemowe czatu",
+    "opis_pl": "Ukrywa systemowe linie czatu (np. komunikaty serwera), zostawiając wiadomości graczy. W Configu możesz zostawić komunikaty nad paskiem (action bar).",
+    "kategoria": "Czat",
+    "klawisz": "—",
+    "config": "keep_overlay (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_chat_filter_links",
+    "nazwa_pl": "Filtr linków na czacie",
+    "opis_pl": "Ukrywa wiadomości czatu zawierające linki (http://, https://, www.). W Configu możesz filtrować tylko wiadomości graczy albo też systemowe.",
+    "kategoria": "Czat",
+    "klawisz": "—",
+    "config": "filter_system (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_chat_history_long",
+    "nazwa_pl": "Dłuższa historia czatu",
+    "opis_pl": "Wydłuża historię czatu (domyślnie 1000 linii zamiast 100), także listę wysłanych komend pod strzałkami. Działa od restartu gry; długość w Configu.",
+    "kategoria": "Czat",
+    "klawisz": "—",
+    "config": "lines (range, domyślnie 1000.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_chat_raised",
+    "nazwa_pl": "Czat wyżej",
+    "opis_pl": "Podnosi rysowanie czatu nad hotbar, żeby nie zasłaniał modów HUD. Wysokość podniesienia w Configu.",
+    "kategoria": "Czat",
+    "klawisz": "—",
+    "config": "raise_px (range, domyślnie 24.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_chat_macro_gg",
+    "nazwa_pl": "Makro czatu: gg",
+    "opis_pl": "Klawisz wysyła gotową wiadomość „gg” na czat. Przypisz klawisz w Opcje > Sterowanie; wysyłka tylko ręcznie, bez automatycznego spamu.",
+    "kategoria": "Czat",
+    "klawisz": "brak (przypisz w opcjach)",
+    "config": "exclaim (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_chat_command_coords",
+    "nazwa_pl": "Komenda /coords",
+    "opis_pl": "Własna komenda /coords: pokazuje Twoje współrzędne XYZ lokalnie na czacie. Nic nie wysyła na serwer.",
+    "kategoria": "Czat",
+    "klawisz": "—",
+    "config": "with_dimension (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_crosshair",
+    "nazwa_pl": "Ukryj celownik",
+    "opis_pl": "Ukrywa celownik (krzyżyk) na środku ekranu. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": "crosshair"
+  },
+  {
+    "id": "horizon_plus_hide_hotbar",
+    "nazwa_pl": "Ukryj hotbar",
+    "opis_pl": "Ukrywa pasek szybkiego wyboru przedmiotów na dole ekranu. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_effects",
+    "nazwa_pl": "Ukryj ikony efektów",
+    "opis_pl": "Ukrywa ikony aktywnych efektów mikstur w rogu ekranu. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_bossbar",
+    "nazwa_pl": "Ukryj pasek bossa",
+    "opis_pl": "Ukrywa paski życia bossów u góry ekranu. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": "bossbar"
+  },
+  {
+    "id": "horizon_plus_hide_vehicle_health",
+    "nazwa_pl": "Ukryj zdrowie wierzchowca",
+    "opis_pl": "Ukrywa serca konia/wierzchowca podczas jazdy. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_context_bar",
+    "nazwa_pl": "Ukryj pasek doświadczenia",
+    "opis_pl": "Ukrywa pasek doświadczenia / skoku wierzchowca / lokatora wraz z numerem poziomu. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_player_health",
+    "nazwa_pl": "Ukryj serca i głód",
+    "opis_pl": "Ukrywa rzędy serc, pancerza, głodu i powietrza. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_item_name",
+    "nazwa_pl": "Ukryj nazwę przedmiotu",
+    "opis_pl": "Ukrywa nazwę wybranego przedmiotu nad hotbarem. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_spectator_tip",
+    "nazwa_pl": "Ukryj podpowiedź obserwatora",
+    "opis_pl": "Ukrywa podpowiedź menu obserwatora (spectator). Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_sleep_overlay",
+    "nazwa_pl": "Ukryj nakładkę snu",
+    "opis_pl": "Ukrywa przyciemnienie ekranu podczas spania w łóżku. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_action_bar",
+    "nazwa_pl": "Ukryj action bar",
+    "opis_pl": "Ukrywa komunikaty nad hotbarem (action bar). Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_title",
+    "nazwa_pl": "Ukryj tytuły",
+    "opis_pl": "Ukrywa wielkie tytuły na środku ekranu (np. z komendy /title). Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_scoreboard",
+    "nazwa_pl": "Ukryj tablicę wyników",
+    "opis_pl": "Ukrywa boczny scoreboard serwera. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_subtitle",
+    "nazwa_pl": "Ukryj napisy dźwięków",
+    "opis_pl": "Ukrywa napisy o dźwiękach w rogu ekranu (subtitles). Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_chat",
+    "nazwa_pl": "Ukryj czat",
+    "opis_pl": "Ukrywa linie czatu, gdy czat nie jest otwarty. Otwarty czat (T) działa normalnie. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_tab_list",
+    "nazwa_pl": "Ukryj listę graczy (TAB)",
+    "opis_pl": "Ukrywa listę graczy pod klawiszem TAB. Wyłączysz w Configu albo wyłączając mod.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hud_hide_key",
+    "nazwa_pl": "Ukryj cały HUD klawiszem",
+    "opis_pl": "F10 przełącza: cały HUD -> bez HUD (ręka zostaje) -> bez HUD i ręki -> z powrotem. Jak F1, ale z etapem pośrednim.",
+    "kategoria": "HUD",
+    "klawisz": "F10",
+    "config": "skip_no_hud (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_crosshair_dot",
+    "nazwa_pl": "Celownik: kropka",
+    "opis_pl": "Zastępuje celownik małą kropką na środku ekranu. Kolor i rozmiar w Configu.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "color (color, domyślnie 16777215); size_px (range, domyślnie 3.0)",
+    "konflikt_grupa": "crosshair"
+  },
+  {
+    "id": "horizon_plus_crosshair_cross",
+    "nazwa_pl": "Celownik: krzyż",
+    "opis_pl": "Zastępuje celownik własnym krzyżem z przerwą w środku. Kolor, długość ramion i przerwa w Configu.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "color (color, domyślnie 16777215); arm_px (range, domyślnie 6.0); gap_px (range, domyślnie 3.0)",
+    "konflikt_grupa": "crosshair"
+  },
+  {
+    "id": "horizon_plus_bossbar_lower",
+    "nazwa_pl": "Pasek bossa niżej",
+    "opis_pl": "Przesuwa pasek bossa w dół ekranu, żeby nie zasłaniał góry widoku. Przesunięcie w Configu.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "offset_y (range, domyślnie 30.0)",
+    "konflikt_grupa": "bossbar"
+  },
+  {
+    "id": "horizon_plus_no_heart_blink",
+    "nazwa_pl": "Bez migania serc",
+    "opis_pl": "Serca nie migają po otrzymaniu obrażeń — pasek zdrowia jest spokojniejszy.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "no_blink (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_normal_hearts",
+    "nazwa_pl": "Zwykłe serca zawsze",
+    "opis_pl": "Serca zawsze wyglądają normalnie — bez serc trucizny, withera i zamrożenia. Sam wygląd, efekty działają dalej.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "normal (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_attack_indicator_hidden",
+    "nazwa_pl": "Bez wskaźnika ataku",
+    "opis_pl": "Ukrywa wskaźnik ładowania ataku przy hotbarze. Samo ładowanie ataku działa normalnie.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_no_reequip_anim",
+    "nazwa_pl": "Bez animacji zmiany przedmiotu",
+    "opis_pl": "Przedmiot w ręce nie opada i nie podnosi się przy zmianie wytrzymałości/NBT — podmiana jest natychmiastowa.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "instant (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_armor",
+    "nazwa_pl": "Ukryj zbroję na modelu",
+    "opis_pl": "Ukrywa zbroję (i elytrę) na modelach graczy i mobów — widać czysty skin. Tylko u Ciebie na ekranie; w Configu możesz ograniczyć do graczy.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "players_only (toggle, domyślnie False); hide_elytra (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hide_name_tags",
+    "nazwa_pl": "Ukryj nicki nad głowami",
+    "opis_pl": "Ukrywa nicki (name tagi) nad głowami graczy i mobów. W Configu możesz zostawić nicki mobów z własną nazwą.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "players_only (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_no_toasts",
+    "nazwa_pl": "Bez toastów",
+    "opis_pl": "Blokuje wyskakujące toasty w rogu ekranu (osiągnięcia, receptury, muzyka). W Configu wybierzesz, czy blokować wszystkie, czy tylko receptury.",
+    "kategoria": "HUD",
+    "klawisz": "—",
+    "config": "recipes_only (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_no_rain",
+    "nazwa_pl": "Bez deszczu i śniegu",
+    "opis_pl": "Czyste niebo mimo pogody na serwerze: deszcz, śnieg i burza znikają płynnie z obrazu. Pogoda w grze i na serwerze bez zmian.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "clear (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_always_noon",
+    "nazwa_pl": "Zawsze południe",
+    "opis_pl": "Obraz świata zawsze w południe — dobre do budowania i nagrywania. Przejście jest płynne; czas gry i serwer bez zmian.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True)",
+    "konflikt_grupa": "sky_time"
+  },
+  {
+    "id": "horizon_plus_always_night",
+    "nazwa_pl": "Zawsze noc",
+    "opis_pl": "Obraz świata zawsze nocą. Przejście jest płynne; czas gry i serwer bez zmian.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True)",
+    "konflikt_grupa": "sky_time"
+  },
+  {
+    "id": "horizon_plus_no_particles",
+    "nazwa_pl": "Bez cząstek",
+    "opis_pl": "Wyłącza wszystkie cząstki (particle) na Twoim ekranie — więcej FPS i czystszy obraz. W Configu możesz zostawić co drugą cząstkę zamiast wszystkich.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "block_all (toggle, domyślnie True); keep_every_second (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_fog_color_warm",
+    "nazwa_pl": "Mgła ciepła (pomarańczowa)",
+    "opis_pl": "Mgła atmosferyczna w ciepłym pomarańczowym kolorze, jak zachód słońca. Siła koloru w Configu; przejście płynne.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "strength (range, domyślnie 0.85)",
+    "konflikt_grupa": "fog_color"
+  },
+  {
+    "id": "horizon_plus_fog_color_cold",
+    "nazwa_pl": "Mgła chłodna (błękitna)",
+    "opis_pl": "Mgła atmosferyczna w chłodnym błękicie. Siła koloru w Configu; przejście płynne.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "strength (range, domyślnie 0.85)",
+    "konflikt_grupa": "fog_color"
+  },
+  {
+    "id": "horizon_plus_fog_color_purple",
+    "nazwa_pl": "Mgła fioletowa",
+    "opis_pl": "Mgła atmosferyczna w fiolecie. Siła koloru w Configu; przejście płynne.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "strength (range, domyślnie 0.85)",
+    "konflikt_grupa": "fog_color"
+  },
+  {
+    "id": "horizon_plus_fog_color_custom",
+    "nazwa_pl": "Mgła: własny kolor",
+    "opis_pl": "Własny kolor mgły atmosferycznej z Configu (wybór koloru + siła). Przejście płynne, odległość mgły bez zmian.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "color (color, domyślnie 9067775); strength (range, domyślnie 0.85)",
+    "konflikt_grupa": "fog_color"
+  },
+  {
+    "id": "horizon_plus_biome_vivid",
+    "nazwa_pl": "Biom: żywa zieleń",
+    "opis_pl": "Trawa i liście w żywych zieleniach, woda w błękicie — we wszystkich biomach. Tylko obraz u Ciebie. Siłę efektu (mieszanie z kolorami gry) ustawisz w Configu.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True); strength (range, domyślnie 1.0)",
+    "konflikt_grupa": "biome_colors"
+  },
+  {
+    "id": "horizon_plus_biome_autumn",
+    "nazwa_pl": "Biom: jesień",
+    "opis_pl": "Jesienne kolory biomów: pomarańczowe liście i złota trawa. Tylko obraz u Ciebie. Siłę efektu (mieszanie z kolorami gry) ustawisz w Configu.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True); strength (range, domyślnie 1.0)",
+    "konflikt_grupa": "biome_colors"
+  },
+  {
+    "id": "horizon_plus_biome_clear_water",
+    "nazwa_pl": "Biom: błękitna woda",
+    "opis_pl": "Woda w jasnym błękicie we wszystkich biomach; trawa i liście bez zmian. Tylko obraz u Ciebie. Siłę efektu (mieszanie z kolorami gry) ustawisz w Configu.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True); strength (range, domyślnie 1.0)",
+    "konflikt_grupa": "biome_colors"
+  },
+  {
+    "id": "horizon_plus_no_stars",
+    "nazwa_pl": "Bez gwiazd",
+    "opis_pl": "Ukrywa gwiazdy na nocnym niebie. Księżyc i niebo bez zmian.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": "stars"
+  },
+  {
+    "id": "horizon_plus_bright_stars",
+    "nazwa_pl": "Jaśniejsze gwiazdy",
+    "opis_pl": "Gwiazdy świecą pełną jasnością przez całą noc. Siłę jasności ustawisz w Configu.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "brightness (range, domyślnie 1.0)",
+    "konflikt_grupa": "stars"
+  },
+  {
+    "id": "horizon_plus_no_screen_overlays",
+    "nazwa_pl": "Bez nakładek na ekranie",
+    "opis_pl": "Usuwa nakładki blokujące widok: wodę przed oczami, ogień i blok, w którym stoi kamera. W Configu możesz zostawić ogień jako ostrzeżenie.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "keep_fire (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_no_block_highlight",
+    "nazwa_pl": "Bez konturu bloku",
+    "opis_pl": "Usuwa białą ramkę konturu na bloku pod celownikiem — czystszy obraz do nagrywania i budowania.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "hide (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_outline_items",
+    "nazwa_pl": "Podświetlenie przedmiotów",
+    "opis_pl": "Upuszczone przedmioty świecą kolorowym obrysem (glow), łatwiej je znaleźć. Kolor w Configu. Uwaga: na niektórych serwerach podświetlanie może być zakazane — sprawdź regulamin serwera.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "color (color, domyślnie 16765503)",
+    "konflikt_grupa": "entity_outline"
+  },
+  {
+    "id": "horizon_plus_outline_players",
+    "nazwa_pl": "Podświetlenie graczy",
+    "opis_pl": "Gracze świecą kolorowym obrysem (glow) widocznym także przez ściany. Kolor w Configu. Uwaga: na serwerach PvP to może być traktowane jak cheat i grozić banem — używaj tylko tam, gdzie regulamin na to pozwala.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "color (color, domyślnie 16728128)",
+    "konflikt_grupa": "entity_outline"
+  },
+  {
+    "id": "horizon_plus_tooltip_durability",
+    "nazwa_pl": "Wytrzymałość w tooltipie",
+    "opis_pl": "Dokleja do tooltipu przedmiotu dokładną wytrzymałość, np. „Wytrzymałość: 123/250 (49%)”. W Configu możesz wyłączyć procent.",
+    "kategoria": "Świat",
+    "klawisz": "—",
+    "config": "show_percent (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_cinematic_camera",
+    "nazwa_pl": "Kamera kinowa",
+    "opis_pl": "Klawisz włącza płynne, kinowe rozglądanie myszą (jak dawne F8) — dobre do nagrywania. Przypisz klawisz w Opcje > Sterowanie.",
+    "kategoria": "Kamera",
+    "klawisz": "brak (przypisz w opcjach)",
+    "config": "start_active (toggle, domyślnie False)",
+    "konflikt_grupa": "camera_turn"
+  },
+  {
+    "id": "horizon_plus_sensitivity_half",
+    "nazwa_pl": "Czułość myszy: połowa",
+    "opis_pl": "Rozglądanie myszą dwa razy wolniejsze niż w opcjach gry — precyzyjne budowanie i celowanie. Dokładny mnożnik w Configu.",
+    "kategoria": "Kamera",
+    "klawisz": "—",
+    "config": "factor (range, domyślnie 0.5)",
+    "konflikt_grupa": "sensitivity"
+  },
+  {
+    "id": "horizon_plus_sensitivity_double",
+    "nazwa_pl": "Czułość myszy: podwójna",
+    "opis_pl": "Rozglądanie myszą dwa razy szybsze niż w opcjach gry. Dokładny mnożnik w Configu.",
+    "kategoria": "Kamera",
+    "klawisz": "—",
+    "config": "factor (range, domyślnie 2.0)",
+    "konflikt_grupa": "sensitivity"
+  },
+  {
+    "id": "horizon_plus_sensitivity_custom",
+    "nazwa_pl": "Czułość myszy: własna",
+    "opis_pl": "Własny mnożnik czułości myszy względem opcji gry (Config). Np. 0,7 do PvP, 1,5 do szybkiego rozglądania.",
+    "kategoria": "Kamera",
+    "klawisz": "—",
+    "config": "factor (range, domyślnie 0.7)",
+    "konflikt_grupa": "sensitivity"
+  },
+  {
+    "id": "horizon_plus_smooth_turn",
+    "nazwa_pl": "Płynne rozglądanie",
+    "opis_pl": "Wygładza ruch myszy: obrót rozkłada się płynnie na kolejne klatki, bez szarpania. Siła wygładzania w Configu.",
+    "kategoria": "Kamera",
+    "klawisz": "—",
+    "config": "strength (range, domyślnie 0.5)",
+    "konflikt_grupa": "camera_turn"
+  },
+  {
+    "id": "horizon_plus_turn_180",
+    "nazwa_pl": "Obrót o 180 stopni",
+    "opis_pl": "Klawisz R odwraca widok o 180 stopni (szybka ucieczka / sprawdzenie pleców). W Configu możesz też wyzerować pochylenie kamery.",
+    "kategoria": "Kamera",
+    "klawisz": "R",
+    "config": "level_pitch (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_strafe_tilt",
+    "nazwa_pl": "Przechył kamery przy strafie",
+    "opis_pl": "Lekki przechył kamery (roll) przy chodzeniu w bok A/D, płynnie wchodzący i schodzący. Kąt w Configu.",
+    "kategoria": "Kamera",
+    "klawisz": "—",
+    "config": "angle (range, domyślnie 4.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_auto_walk",
+    "nazwa_pl": "Auto-chodzenie",
+    "opis_pl": "Klawisz G włącza chodzenie do przodu bez trzymania W. W Configu możesz dodać automatyczny sprint.",
+    "kategoria": "Sterowanie",
+    "klawisz": "G",
+    "config": "with_sprint (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_toggle_attack",
+    "nazwa_pl": "Toggle ataku",
+    "opis_pl": "Klawisz włącza trzymanie ataku (LPM) bez trzymania myszy, np. do kopania. Przypisz klawisz w opcjach. Uwaga: automatyczne klikanie/trzymanie ataku może łamać regulaminy serwerów i grozić banem — używaj tylko tam, gdzie to dozwolone.",
+    "kategoria": "Sterowanie",
+    "klawisz": "brak (przypisz w opcjach)",
+    "config": "confirm (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_drop_lock",
+    "nazwa_pl": "Blokada wyrzucania (Q)",
+    "opis_pl": "Przypadkowe Q nie wyrzuca przedmiotu. W Configu tryb podwójnego Q: wyrzucasz dopiero po szybkim podwójnym wciśnięciu.",
+    "kategoria": "Sterowanie",
+    "klawisz": "—",
+    "config": "double_press (toggle, domyślnie True); window_ms (range, domyślnie 400.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_copy_coords",
+    "nazwa_pl": "Kopiuj współrzędne",
+    "opis_pl": "Klawisz J kopiuje Twoje współrzędne XYZ do schowka (gotowe do wklejenia). W Configu możesz dokleić wymiar.",
+    "kategoria": "Sterowanie",
+    "klawisz": "J",
+    "config": "with_dimension (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_mute_weather",
+    "nazwa_pl": "Wycisz pogodę",
+    "opis_pl": "Deszcz i burza są całkowicie ciche. Reszta dźwięków bez zmian.",
+    "kategoria": "Dźwięk",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True); volume (range, domyślnie 0.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_mute_villagers",
+    "nazwa_pl": "Wycisz wieśniaków",
+    "opis_pl": "Wieśniacy przestają wydawać dźwięki (mmm). Inne moby bez zmian; głośność w Configu, gdybyś chciał tylko przyciszyć.",
+    "kategoria": "Dźwięk",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True); volume (range, domyślnie 0.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_quiet_hostile",
+    "nazwa_pl": "Cichsze wrogie moby",
+    "opis_pl": "Wrogie moby (zombie, szkielety itd.) grają ciszej. Głośność w Configu; 0 wycisza je całkowicie.",
+    "kategoria": "Dźwięk",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True); volume (range, domyślnie 0.3)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_no_music",
+    "nazwa_pl": "Bez muzyki w grze",
+    "opis_pl": "Wyłącza muzykę gry (menu i świat). Dźwięki i płyty muzyczne bez zmian; w Configu możesz tylko przyciszyć zamiast wyłączać.",
+    "kategoria": "Dźwięk",
+    "klawisz": "—",
+    "config": "enabled (toggle, domyślnie True); volume (range, domyślnie 0.0)",
+    "konflikt_grupa": ""
+  }
+]

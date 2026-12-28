@@ -1,0 +1,569 @@
+[
+  {
+    "id": "horizon_plus_health_numbers",
+    "nazwa_pl": "Zdrowie liczbowe",
+    "opis_pl": "Pokazuje zdrowie jako liczby HP/maksimum oraz punkty absorpcji (złote serca). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 238.0); show_absorption (toggle, domyślnie True)",
+    "konflikt_grupa": "health_format"
+  },
+  {
+    "id": "horizon_plus_health_bar",
+    "nazwa_pl": "Pasek zdrowia",
+    "opis_pl": "Pokazuje zdrowie jako kolorowy pasek (zielony, żółty albo czerwony zależnie od poziomu) z liczbami HP. Pozycję i kolor tła paska ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 238.0)",
+    "konflikt_grupa": "health_format"
+  },
+  {
+    "id": "horizon_plus_health_percent",
+    "nazwa_pl": "Zdrowie w procentach",
+    "opis_pl": "Pokazuje zdrowie wyłącznie jako procent maksimum, z ostrzegawczym kolorem tekstu poniżej progu z Configu. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 238.0); warn_percent (range, domyślnie 30.0)",
+    "konflikt_grupa": "health_format"
+  },
+  {
+    "id": "horizon_plus_food_numbers",
+    "nazwa_pl": "Głód i nasycenie",
+    "opis_pl": "Pokazuje poziom głodu, nasycenie (saturację) i wyczerpanie jako liczby. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 272.0)",
+    "konflikt_grupa": "food_format"
+  },
+  {
+    "id": "horizon_plus_food_bar",
+    "nazwa_pl": "Pasek głodu",
+    "opis_pl": "Pokazuje głód jako pasek; jaśniejsza część paska to nasycenie, które zużywa się przed głodem. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 272.0)",
+    "konflikt_grupa": "food_format"
+  },
+  {
+    "id": "horizon_plus_armor_points",
+    "nazwa_pl": "Punkty pancerza",
+    "opis_pl": "Pokazuje sumę punktów pancerza z atrybutu minecraft:armor oraz wytrzymałość pancerza (armor toughness), jeśli gra ją udostępnia. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 306.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_armor_durability",
+    "nazwa_pl": "Wytrzymałość zbroi",
+    "opis_pl": "Pokazuje wytrzymałość każdego kawałka zbroi w procentach; elementy poniżej progu z Configu oznaczone są wykrzyknikiem. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 340.0); warn_percent (range, domyślnie 20.0)",
+    "konflikt_grupa": "durability_hud"
+  },
+  {
+    "id": "horizon_plus_tool_durability",
+    "nazwa_pl": "Wytrzymałość narzędzi",
+    "opis_pl": "Pokazuje wytrzymałość przedmiotów w obu rękach jako liczby pozostałych użyć i procent. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 340.0)",
+    "konflikt_grupa": "durability_hud"
+  },
+  {
+    "id": "horizon_plus_durability_lowest",
+    "nazwa_pl": "Najsłabszy element",
+    "opis_pl": "Pokazuje tylko jeden, najbardziej zużyty element ekwipunku (zbroja i ręce) z jego procentem wytrzymałości. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 340.0)",
+    "konflikt_grupa": "durability_hud"
+  },
+  {
+    "id": "horizon_plus_xp_level",
+    "nazwa_pl": "Poziom doświadczenia",
+    "opis_pl": "Pokazuje poziom doświadczenia, procent do następnego poziomu i ile punktów brakuje. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 374.0)",
+    "konflikt_grupa": "xp_format"
+  },
+  {
+    "id": "horizon_plus_xp_total",
+    "nazwa_pl": "Suma doświadczenia",
+    "opis_pl": "Pokazuje łączną liczbę punktów doświadczenia zebranych od początku oraz punkty zdobyte na bieżącym poziomie. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 374.0)",
+    "konflikt_grupa": "xp_format"
+  },
+  {
+    "id": "horizon_plus_effects_list",
+    "nazwa_pl": "Aktywne efekty",
+    "opis_pl": "Pokazuje listę aktywnych efektów mikstur z poziomem i czasem do końca, posortowaną alfabetycznie. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 408.0)",
+    "konflikt_grupa": "effects_format"
+  },
+  {
+    "id": "horizon_plus_effects_compact",
+    "nazwa_pl": "Efekty: najkrótsze",
+    "opis_pl": "Pokazuje tylko efekty kończące się najszybciej (limit wierszy w Configu), posortowane od najkrótszego czasu. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 408.0); max_rows (range, domyślnie 3.0)",
+    "konflikt_grupa": "effects_format"
+  },
+  {
+    "id": "horizon_plus_game_mode",
+    "nazwa_pl": "Tryb gry i slot",
+    "opis_pl": "Pokazuje tryb gry, wybrany slot hotbara i nazwę przedmiotu w głównej ręce. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 442.0)",
+    "konflikt_grupa": "player_status"
+  },
+  {
+    "id": "horizon_plus_attack_cooldown",
+    "nazwa_pl": "Cooldown ataku",
+    "opis_pl": "Pokazuje naładowanie ataku jako pasek; pełny pasek oznacza atak z pełną siłą. Pasek znika, gdy atak jest w pełni naładowany (opcja w Configu).",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 442.0); hide_when_full (toggle, domyślnie True)",
+    "konflikt_grupa": "player_status"
+  },
+  {
+    "id": "horizon_plus_block_breaking",
+    "nazwa_pl": "Postęp kopania",
+    "opis_pl": "Pokazuje procent zniszczenia kopanego bloku jako pasek wraz z etapem pęknięć. Ramka pojawia się tylko podczas kopania.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 476.0)",
+    "konflikt_grupa": "action_progress"
+  },
+  {
+    "id": "horizon_plus_item_use",
+    "nazwa_pl": "Używany przedmiot",
+    "opis_pl": "Pokazuje, jak długo używasz przedmiotu (łuk, jedzenie, tarcza) i ile ticków zostało do końca użycia. Ramka pojawia się tylko podczas używania.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 476.0)",
+    "konflikt_grupa": "action_progress"
+  },
+  {
+    "id": "horizon_plus_inventory_free",
+    "nazwa_pl": "Wolne sloty",
+    "opis_pl": "Pokazuje, ile slotów ekwipunku jest wolnych i ile przedmiotów masz łącznie. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 510.0); total_slots (range, domyślnie 36.0)",
+    "konflikt_grupa": "inventory_hud"
+  },
+  {
+    "id": "horizon_plus_held_count",
+    "nazwa_pl": "Zapas w ekwipunku",
+    "opis_pl": "Pokazuje łączną liczbę przedmiotu z głównej ręki w całym ekwipunku (przydatne przy budowaniu). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 510.0)",
+    "konflikt_grupa": "inventory_hud"
+  },
+  {
+    "id": "horizon_plus_crosshair_target",
+    "nazwa_pl": "Cel pod celownikiem",
+    "opis_pl": "Pokazuje nazwę bloku albo encji pod celownikiem oraz pozycję bloku. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD gracza",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 8.0); offset_y (range, domyślnie 544.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_biome",
+    "nazwa_pl": "Biom",
+    "opis_pl": "Pokazuje nazwę biomu, w którym stoisz. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 8.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_dimension",
+    "nazwa_pl": "Wymiar",
+    "opis_pl": "Pokazuje bieżący wymiar (Overworld, Nether albo End) ładną nazwą. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 42.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_weather",
+    "nazwa_pl": "Pogoda",
+    "opis_pl": "Pokazuje pogodę jako procent deszczu i burzy (0% = czyste niebo). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 76.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_look_angles",
+    "nazwa_pl": "Kąty patrzenia",
+    "opis_pl": "Pokazuje yaw i pitch w stopniach z dokładnością do dziesiątej części (przydatne przy budowaniu i rzutach). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 110.0)",
+    "konflikt_grupa": "look_format"
+  },
+  {
+    "id": "horizon_plus_fov_display",
+    "nazwa_pl": "Aktualne FOV",
+    "opis_pl": "Pokazuje bieżące pole widzenia kamery w stopniach, także podczas sprintu i zooma. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 110.0)",
+    "konflikt_grupa": "look_format"
+  },
+  {
+    "id": "horizon_plus_vertical_speed",
+    "nazwa_pl": "Prędkość pionowa",
+    "opis_pl": "Pokazuje prędkość pionową w blokach na sekundę; spadanie szybsze niż próg z Configu oznaczone jest wykrzyknikiem. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 178.0); warn_fall (range, domyślnie 15.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_height_above_ground",
+    "nazwa_pl": "Wysokość nad ziemią",
+    "opis_pl": "Pokazuje, ile bloków dzieli cię od powierzchni pod tobą. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 212.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_light_level",
+    "nazwa_pl": "Poziom światła",
+    "opis_pl": "Pokazuje światło bloków i nieba (0–15) w miejscu, w którym stoisz; przydaje się do sprawdzania spawnu mobów. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 246.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_chunk_position",
+    "nazwa_pl": "Pozycja w chunku",
+    "opis_pl": "Pokazuje pozycję wewnątrz chunku (0–15) i odległość do najbliższej granicy chunku. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 280.0)",
+    "konflikt_grupa": "chunk_format"
+  },
+  {
+    "id": "horizon_plus_region_position",
+    "nazwa_pl": "Plik regionu",
+    "opis_pl": "Pokazuje numer pliku regionu (.mca), w którym stoisz, oraz chunk wewnątrz regionu. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 280.0)",
+    "konflikt_grupa": "chunk_format"
+  },
+  {
+    "id": "horizon_plus_nether_coords",
+    "nazwa_pl": "Przelicznik Netheru",
+    "opis_pl": "Pokazuje odpowiednik twojej pozycji w drugim wymiarze: w Overworldzie pozycję w Netherze (dzieloną przez 8), w Netherze pozycję w Overworldzie (razy 8).",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 314.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_day_countdown",
+    "nazwa_pl": "Odliczanie do nocy",
+    "opis_pl": "Pokazuje, ile czasu gry zostało do zachodu słońca (początku nocy). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 348.0)",
+    "konflikt_grupa": "countdown_format"
+  },
+  {
+    "id": "horizon_plus_night_countdown",
+    "nazwa_pl": "Odliczanie do świtu",
+    "opis_pl": "Pokazuje, ile czasu gry zostało do wschodu słońca (początku dnia). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 348.0)",
+    "konflikt_grupa": "countdown_format"
+  },
+  {
+    "id": "horizon_plus_moon_phase",
+    "nazwa_pl": "Faza księżyca",
+    "opis_pl": "Pokazuje fazę księżyca na najbliższą noc (pełnia oznacza więcej mobów). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 382.0)",
+    "konflikt_grupa": "time_format"
+  },
+  {
+    "id": "horizon_plus_world_ticks",
+    "nazwa_pl": "Ticki świata",
+    "opis_pl": "Pokazuje tick dnia (0–23999), numer dnia i łączny czas świata w tickach. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 382.0)",
+    "konflikt_grupa": "time_format"
+  },
+  {
+    "id": "horizon_plus_particles_chunks",
+    "nazwa_pl": "Cząstki i chunki",
+    "opis_pl": "Pokazuje obciążenie klienta: liczbę cząstek i załadowanych chunków. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 416.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_server_info",
+    "nazwa_pl": "Serwer i brand",
+    "opis_pl": "Pokazuje adres serwera, jego brand (np. Paper, vanilla) i język klienta. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "HUD świata",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 210.0); offset_y (range, domyślnie 450.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_ping_hud",
+    "nazwa_pl": "Ping na HUD",
+    "opis_pl": "Pokazuje twój ping do serwera w milisekundach wraz z oceną jakości połączenia. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 8.0)",
+    "konflikt_grupa": "ping_format"
+  },
+  {
+    "id": "horizon_plus_ping_tab",
+    "nazwa_pl": "Ping liczbowy w TAB",
+    "opis_pl": "Zastępuje kreski pingu na liście graczy (TAB) dokładną liczbą milisekund. Szerokość kolumny i jednostkę ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "column_width (range, domyślnie 44.0); show_unit (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_ping_graph",
+    "nazwa_pl": "Wykres pingu",
+    "opis_pl": "Pokazuje wykres pingu z ostatniej minuty (słupki co sekundę) oraz wartości bieżącą, minimalną, średnią i maksymalną. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 8.0)",
+    "konflikt_grupa": "ping_format"
+  },
+  {
+    "id": "horizon_plus_player_list",
+    "nazwa_pl": "Lista graczy na HUD",
+    "opis_pl": "Pokazuje liczbę graczy oraz ich nazwy z pingiem na HUD (limit wierszy w Configu). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 42.0); max_rows (range, domyślnie 8.0)",
+    "konflikt_grupa": "players_format"
+  },
+  {
+    "id": "horizon_plus_player_count",
+    "nazwa_pl": "Liczba graczy",
+    "opis_pl": "Pokazuje tylko liczbę graczy na serwerze, w tym obserwatorów, oraz najlepszy i najgorszy ping z listy. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 42.0)",
+    "konflikt_grupa": "players_format"
+  },
+  {
+    "id": "horizon_plus_session_timer",
+    "nazwa_pl": "Stoper sesji",
+    "opis_pl": "Pokazuje czas od wejścia do świata (resetuje się przy każdym zalogowaniu). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 76.0)",
+    "konflikt_grupa": "session_format"
+  },
+  {
+    "id": "horizon_plus_world_timer",
+    "nazwa_pl": "Stoper wymiaru",
+    "opis_pl": "Pokazuje czas spędzony w bieżącym wymiarze; stoper resetuje się przy przejściu przez portal. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 76.0)",
+    "konflikt_grupa": "session_format"
+  },
+  {
+    "id": "horizon_plus_afk_timer",
+    "nazwa_pl": "Timer AFK",
+    "opis_pl": "Pokazuje, jak długo jesteś bez ruchu; po przekroczeniu progu z Configu pokazuje ostrzeżenie nad paskiem (przydatne przed kickiem za AFK).",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 110.0); warn_minutes (range, domyślnie 5.0); sound (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_last_death",
+    "nazwa_pl": "Miejsce ostatniej śmierci",
+    "opis_pl": "Pokazuje wymiar i współrzędne ostatniej śmierci, żeby łatwo wrócić po rzeczy. Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 144.0)",
+    "konflikt_grupa": "death_format"
+  },
+  {
+    "id": "horizon_plus_death_counter",
+    "nazwa_pl": "Licznik śmierci",
+    "opis_pl": "Trwale liczy twoje śmierci (zapis w danych moda) i pokazuje licznik na HUD. Zerowanie: włącz opcję w Configu i zaloguj się ponownie.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 144.0); reset_on_login (toggle, domyślnie False)",
+    "konflikt_grupa": "death_format"
+  },
+  {
+    "id": "horizon_plus_exit_position",
+    "nazwa_pl": "Pozycja przed wyjściem",
+    "opis_pl": "Zapisuje twoją pozycję przy rozłączeniu i pokazuje ją na czacie po powrocie do gry.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "show_on_login (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_server_welcome",
+    "nazwa_pl": "Powitanie na serwerze",
+    "opis_pl": "Po wejściu do świata pokazuje na lokalnym czacie serwer, brand, ping i twoją pozycję.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "delay_seconds (range, domyślnie 2.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_tps_estimate",
+    "nazwa_pl": "Szacowany TPS",
+    "opis_pl": "Szacuje TPS serwera z przyrostu czasu gry względem czasu rzeczywistego (to przybliżenie — klient nie dostaje prawdziwego TPS). Pozycję ramki ustawisz w Configu.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 178.0)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_playtime_total",
+    "nazwa_pl": "Łączny czas gry",
+    "opis_pl": "Liczy łączny czas gry we wszystkich sesjach (zapis w danych moda) i pokazuje go razem z czasem bieżącej sesji.",
+    "kategoria": "Sieć i sesja",
+    "klawisz": "—",
+    "config": "offset_x (range, domyślnie 412.0); offset_y (range, domyślnie 76.0)",
+    "konflikt_grupa": "session_format"
+  },
+  {
+    "id": "horizon_plus_low_health_frame",
+    "nazwa_pl": "Alarm niskiego HP (ramka)",
+    "opis_pl": "Czerwona ramka na krawędziach ekranu, gdy zdrowie spadnie poniżej progu z Configu; opcjonalnie dźwięk przy przekroczeniu progu.",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "threshold_hp (range, domyślnie 6.0); frame_width (range, domyślnie 6.0); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_health_drop_alert",
+    "nazwa_pl": "Alert utraty HP",
+    "opis_pl": "Ostrzega nad paskiem, gdy w krótkim czasie stracisz co najmniej tyle HP, ile ustawisz w Configu.",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "drop_hp (range, domyślnie 4.0); cooldown_seconds (range, domyślnie 5.0); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_hunger_alert",
+    "nazwa_pl": "Alarm głodu",
+    "opis_pl": "Przypomina o jedzeniu nad paskiem, gdy głód spadnie do progu z Configu (z odstępem między przypomnieniami).",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "threshold (range, domyślnie 6.0); cooldown_minutes (range, domyślnie 2.0); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_durability_alert",
+    "nazwa_pl": "Alarm wytrzymałości",
+    "opis_pl": "Ostrzega, gdy zbroja albo przedmiot w ręce ma wytrzymałość równą lub niższą niż próg procentowy z Configu.",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "threshold_percent (range, domyślnie 10.0); cooldown_minutes (range, domyślnie 3.0); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_biome_change_alert",
+    "nazwa_pl": "Alert zmiany biomu",
+    "opis_pl": "Krótki komunikat nad paskiem przy wejściu do nowego biomu.",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "sound (toggle, domyślnie False)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_dimension_change_alert",
+    "nazwa_pl": "Alert zmiany wymiaru",
+    "opis_pl": "Krótki komunikat nad paskiem przy przejściu do innego wymiaru (portal do Netheru albo Endu).",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_totem_alert",
+    "nazwa_pl": "Alert totemu",
+    "opis_pl": "Komunikat na czacie i dźwięk, gdy totem nieśmiertelności uratuje ci życie.",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "chat (toggle, domyślnie True); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_narrator_status",
+    "nazwa_pl": "Czytnik stanu (narrator)",
+    "opis_pl": "Klawisz F10 czyta głosem narratora twoje zdrowie, współrzędne i ping (wymaga włączonego narratora w opcjach gry).",
+    "kategoria": "Alerty",
+    "klawisz": "F10",
+    "config": "read_ping (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_fall_alert",
+    "nazwa_pl": "Ostrzeżenie o upadku",
+    "opis_pl": "Ostrzega nad paskiem, gdy spadasz szybko i wysoko nad ziemią (prędkość i wysokość progowe w Configu).",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "min_fall_speed (range, domyślnie 18.0); min_height (range, domyślnie 12.0); cooldown_seconds (range, domyślnie 4.0); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_effect_expiring_alert",
+    "nazwa_pl": "Alert końca efektu",
+    "opis_pl": "Ostrzega nad paskiem, gdy aktywny efekt mikstury ma mniej czasu niż próg z Configu (raz na efekt).",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "warn_seconds (range, domyślnie 10.0); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_xp_levelup_alert",
+    "nazwa_pl": "Alert awansu poziomu",
+    "opis_pl": "Komunikat nad paskiem i dźwięk przy zdobyciu nowego poziomu doświadczenia.",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  },
+  {
+    "id": "horizon_plus_inventory_full_alert",
+    "nazwa_pl": "Alert pełnego ekwipunku",
+    "opis_pl": "Ostrzega nad paskiem, gdy ekwipunek stanie się pełny (brak wolnych slotów).",
+    "kategoria": "Alerty",
+    "klawisz": "—",
+    "config": "total_slots (range, domyślnie 36.0); sound (toggle, domyślnie True)",
+    "konflikt_grupa": ""
+  }
+]

@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_smooth_turn.strength": "Siła wygładzania",
+  "setting.horizon_plus_smooth_turn.strength.tooltip": "0 = bez wygładzania, 0,95 = bardzo płynnie i wolno."
+}

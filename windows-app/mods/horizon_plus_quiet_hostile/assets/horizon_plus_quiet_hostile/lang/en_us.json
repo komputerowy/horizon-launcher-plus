@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_quiet_hostile.enabled": "Włącz przyciszenie wrogich mobów",
+  "setting.horizon_plus_quiet_hostile.enabled.tooltip": "Wyłącz, żeby wróciła normalna głośność.",
+  "setting.horizon_plus_quiet_hostile.volume": "Głośność wrogich mobów",
+  "setting.horizon_plus_quiet_hostile.volume.tooltip": "0 = cisza, 1 = normalnie."
+}

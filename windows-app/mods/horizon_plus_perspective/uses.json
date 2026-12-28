@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "made_for": "7ec3f5b46c2cd06bff377e8080bffef3e7edff19",
+  "entries": [
+    {
+      "id": "capability:registries",
+      "hash": "2d511d9adee14cb3f84921d93b664c15"
+    },
+    {
+      "id": "hook:camera_type_cycle",
+      "hash": "a8bfb96d83f7db7973ec8f2c7eaba5f7"
+    },
+    {
+      "id": "hook:camera_type_cycle.next",
+      "hash": "73c3b1f4a154f0c4819b071c8b2f3e77"
+    },
+    {
+      "id": "macro:horizon_mod",
+      "hash": "dd5820eaf44c3c9cddcad4d85933fca4"
+    },
+    {
+      "id": "method:Hooks::camera_type_cycle",
+      "hash": "18190db9fbc8ee7734f2f21219307255"
+    },
+    {
+      "id": "method:prelude::ConfigHost::on",
+      "hash": "9e09d30ede7791be2d4aee31f5d9a57f",
+      "reached_from": [
+        "trait:ClientHost"
+      ]
+    },
+    {
+      "id": "trait:ClientHost",
+      "hash": "61a7d7c2aae004ff03e2ad1c845b864d"
+    },
+    {
+      "id": "trait:Hooks",
+      "hash": "fb4e789435e197f585d6ad8af6888d00"
+    },
+    {
+      "id": "trait:prelude::ConfigHost",
+      "hash": "e2cde1a0bfba965c2c15677b5bc613cc"
+    },
+    {
+      "id": "type:CameraType",
+      "hash": "8ee0435b22682e808043591c0a368d28",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "Default",
+        "Eq",
+        "PartialEq"
+      ]
+    },
+    {
+      "id": "type:CameraType.FirstPerson",
+      "hash": "9082bcf46bc4883406eb901e19b0b1cc"
+    },
+    {
+      "id": "type:CameraType.ThirdPersonBack",
+      "hash": "9082bcf46bc4883406eb901e19b0b1cc"
+    },
+    {
+      "id": "type:CameraType.ThirdPersonFront",
+      "hash": "9082bcf46bc4883406eb901e19b0b1cc"
+    },
+    {
+      "id": "type:CameraTypeCycleEvent",
+      "hash": "b85c928b116ba7e2e6348f4381fa8060",
+      "built": "none"
+    },
+    {
+      "id": "type:CameraTypeCycleEvent.next",
+      "hash": "90f86d87e0d56f42a405b9ac5366c286"
+    }
+  ]
+}

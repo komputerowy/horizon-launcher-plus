@@ -1,0 +1,13 @@
+[package]
+name = "horizon-plus-session-timer"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Stoper sesji — mod biblioteki Horizon Launcher Plus."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }

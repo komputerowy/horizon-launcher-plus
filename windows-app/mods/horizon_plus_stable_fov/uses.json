@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "made_for": "7ec3f5b46c2cd06bff377e8080bffef3e7edff19",
+  "entries": [
+    {
+      "id": "capability:registries",
+      "hash": "2d511d9adee14cb3f84921d93b664c15"
+    },
+    {
+      "id": "hook:compute_fov",
+      "hash": "91386c85ed06508573fb62156767fa75"
+    },
+    {
+      "id": "hook:compute_fov.degrees",
+      "hash": "d0db50f175c5c1faa8ea0110d2652c72"
+    },
+    {
+      "id": "macro:horizon_mod",
+      "hash": "dd5820eaf44c3c9cddcad4d85933fca4"
+    },
+    {
+      "id": "method:Hooks::compute_fov",
+      "hash": "464f72701fa62af16ce4cdc6a2ed3e7a"
+    },
+    {
+      "id": "method:prelude::ClientOptionsClientHost::graphics_options",
+      "hash": "c54782f7ee3226ef85377c63d3982337",
+      "reached_from": [
+        "trait:ClientHost"
+      ]
+    },
+    {
+      "id": "method:prelude::ConfigHost::on",
+      "hash": "9e09d30ede7791be2d4aee31f5d9a57f",
+      "reached_from": [
+        "trait:ClientHost"
+      ]
+    },
+    {
+      "id": "trait:ClientHost",
+      "hash": "61a7d7c2aae004ff03e2ad1c845b864d"
+    },
+    {
+      "id": "trait:Hooks",
+      "hash": "fb4e789435e197f585d6ad8af6888d00"
+    },
+    {
+      "id": "trait:prelude::ClientOptionsClientHost",
+      "hash": "61a7d7c2aae004ff03e2ad1c845b864d"
+    },
+    {
+      "id": "trait:prelude::ConfigHost",
+      "hash": "e2cde1a0bfba965c2c15677b5bc613cc"
+    },
+    {
+      "id": "type:ClientGraphicsOptions",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "PartialEq"
+      ],
+      "built": "none"
+    },
+    {
+      "id": "type:ClientGraphicsOptions.fov",
+      "hash": "a809b88123fa5ca1f712ff0f651a12af"
+    },
+    {
+      "id": "type:ComputeFovEvent",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "built": "none"
+    },
+    {
+      "id": "type:ComputeFovEvent.degrees",
+      "hash": "437d436429ef589bc52a6934edf419e4"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "made_for": "7ec3f5b46c2cd06bff377e8080bffef3e7edff19",
+  "entries": [
+    {
+      "id": "capability:registries",
+      "hash": "2d511d9adee14cb3f84921d93b664c15"
+    },
+    {
+      "id": "hook:render_fog",
+      "hash": "91386c85ed06508573fb62156767fa75"
+    },
+    {
+      "id": "hook:render_fog.fog",
+      "hash": "c4f1d4380db993458c2447a0babc89a1"
+    },
+    {
+      "id": "hook:render_fog.fog_type",
+      "hash": "a114d8383e240f268fdb2ebfe5cccccd"
+    },
+    {
+      "id": "macro:horizon_mod",
+      "hash": "dd5820eaf44c3c9cddcad4d85933fca4"
+    },
+    {
+      "id": "method:Hooks::render_fog",
+      "hash": "dc22ccfa995c1c6a35a542f3ce99c31a"
+    },
+    {
+      "id": "method:prelude::ConfigHost::on",
+      "hash": "9e09d30ede7791be2d4aee31f5d9a57f",
+      "reached_from": [
+        "trait:ClientHost"
+      ]
+    },
+    {
+      "id": "trait:ClientHost",
+      "hash": "61a7d7c2aae004ff03e2ad1c845b864d"
+    },
+    {
+      "id": "trait:Hooks",
+      "hash": "fb4e789435e197f585d6ad8af6888d00"
+    },
+    {
+      "id": "trait:prelude::ConfigHost",
+      "hash": "e2cde1a0bfba965c2c15677b5bc613cc"
+    },
+    {
+      "id": "type:FogData",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "Deserialize",
+        "PartialEq",
+        "Serialize"
+      ],
+      "built": "none"
+    },
+    {
+      "id": "type:FogData.environmental_end",
+      "hash": "da69ee8534e6faf9eec275762688211d"
+    },
+    {
+      "id": "type:FogData.environmental_start",
+      "hash": "da69ee8534e6faf9eec275762688211d"
+    },
+    {
+      "id": "type:FogData.render_distance_end",
+      "hash": "da69ee8534e6faf9eec275762688211d"
+    },
+    {
+      "id": "type:FogData.render_distance_start",
+      "hash": "da69ee8534e6faf9eec275762688211d"
+    },
+    {
+      "id": "type:FogType",
+      "hash": "85958b59fb05f261aa3bac30687fcc59",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "Eq",
+        "PartialEq"
+      ]
+    },
+    {
+      "id": "type:FogType.Water",
+      "hash": "c15c216233c952c5f5895e8abc41011b"
+    },
+    {
+      "id": "type:RenderFogEvent",
+      "hash": "b85c928b116ba7e2e6348f4381fa8060",
+      "built": "none"
+    },
+    {
+      "id": "type:RenderFogEvent.fog",
+      "hash": "1e09785037c37fd5f7298ebd2dd68e2b"
+    },
+    {
+      "id": "type:RenderFogEvent.fog_type",
+      "hash": "bb35b53cc7b3ecf8191c82c003c09b30"
+    }
+  ]
+}

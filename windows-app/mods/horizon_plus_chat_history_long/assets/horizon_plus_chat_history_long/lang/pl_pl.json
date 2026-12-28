@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_chat_history_long.lines": "Liczba linii historii",
+  "setting.horizon_plus_chat_history_long.lines.tooltip": "Od 100 do 16384. Zmiana wymaga restartu gry."
+}

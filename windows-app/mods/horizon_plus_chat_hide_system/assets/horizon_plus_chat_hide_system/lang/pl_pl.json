@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_chat_hide_system.keep_overlay": "Zostaw komunikaty nad paskiem",
+  "setting.horizon_plus_chat_hide_system.keep_overlay.tooltip": "Komunikaty systemowe w action barze nadal się pokazują."
+}

@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_chat_timestamps.utc_offset": "Przesunięcie strefy czasowej (godziny UTC)",
+  "setting.horizon_plus_chat_timestamps.utc_offset.tooltip": "Polska: +1 zimą, +2 latem.",
+  "setting.horizon_plus_chat_timestamps.show_seconds": "Pokazuj sekundy",
+  "setting.horizon_plus_chat_timestamps.show_seconds.tooltip": "Znacznik [GG:MM:SS] zamiast [GG:MM]."
+}

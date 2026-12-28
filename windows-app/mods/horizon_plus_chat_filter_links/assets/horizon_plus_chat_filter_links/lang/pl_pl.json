@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_chat_filter_links.filter_system": "Filtruj też wiadomości systemowe",
+  "setting.horizon_plus_chat_filter_links.filter_system.tooltip": "Bez tego filtr działa tylko na wiadomości graczy."
+}

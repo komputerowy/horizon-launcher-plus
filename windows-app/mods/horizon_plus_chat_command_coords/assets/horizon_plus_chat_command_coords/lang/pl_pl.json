@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_chat_command_coords.with_dimension": "Doklejaj wymiar",
+  "setting.horizon_plus_chat_command_coords.with_dimension.tooltip": "Współrzędne z nazwą wymiaru, np. (minecraft:the_nether)."
+}

@@ -152,3 +152,43 @@ func TestDefaultPaletteIsDarkNavyViolet(t *testing.T) {
 		t.Fatalf("migracja nadpisała świadomy akcent: %+v", settings)
 	}
 }
+
+func TestStartBannerReplacesCard3AndStatusFits(t *testing.T) {
+	if !startStatusFits() {
+		t.Fatal("pole statusu karty 1 nie mieści 4 linii albo nachodzi na kartę 2")
+	}
+	bx, by, bw, bh := crashBannerRect()
+	if bx != contentX || by != startCard3Y || bw != contentW || bh != startCard3H {
+		t.Fatalf("baner %d,%d %dx%d nie zastępuje dokładnie karty 3", bx, by, bw, bh)
+	}
+	// Baner nie nachodzi na stopkę (730) ani kartę 2 (kończy się 548).
+	if by+bh > 730 || by < 548 {
+		t.Fatalf("baner y=%d h=%d nachodzi na sąsiednie elementy", by, bh)
+	}
+	// Przy każdej skali maksymalizacji prostokąt banera = karty 3.
+	for _, size := range [][2]int32{{1220, 760}, {1366, 689}, {1920, 1001}, {800, 600}} {
+		m := computeLayoutMetrics(size[0], size[1], 1, 1)
+		x1, y1, w1, h1 := m.mapContentRect(bx, by, bw, bh)
+		x2, y2, w2, h2 := m.mapContentRect(contentX, startCard3Y, contentW, startCard3H)
+		if x1 != x2 || y1 != y2 || w1 != w2 || h1 != h2 {
+			t.Fatalf("skala %v: baner != karta 3", size)
+		}
+		_, sy, _, sh := m.mapContentRect(contentX+24, startStatusFieldY, contentW-48, startStatusFieldH)
+		_, cy, _, ch := m.mapContentRect(contentX, startStatusCardY, contentW, startStatusCardH)
+		if sy < cy || sy+sh > cy+ch+1 {
+			t.Fatalf("skala %v: status wychodzi poza kartę 1", size)
+		}
+	}
+}
+
+func TestCrashBannerStale(t *testing.T) {
+	if !crashBannerStale("brak-instancji-konta", true, true, true) {
+		t.Fatal("baner brak-instancji-konta powinien zniknąć, gdy instancja i konto są")
+	}
+	if crashBannerStale("brak-instancji-konta", true, true, false) {
+		t.Fatal("bez konta baner nie jest nieaktualny")
+	}
+	if crashBannerStale("panika", true, true, true) {
+		t.Fatal("panika nie znika od samego statusu")
+	}
+}

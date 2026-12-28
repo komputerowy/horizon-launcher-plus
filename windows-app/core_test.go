@@ -187,7 +187,11 @@ func TestMrpackDelegation(t *testing.T) {
 	index, _ := json.Marshal(map[string]interface{}{
 		"formatVersion": 1, "game": "minecraft", "versionId": "1.0",
 		"name": "Pack", "dependencies": map[string]string{"minecraft": "26.3"},
-		"files": []interface{}{},
+		"files": []interface{}{map[string]interface{}{
+			"path":      "mods/jakis-mod-1.0.jar",
+			"hashes":    map[string]string{},
+			"downloads": []string{"https://example.invalid/mod.jar"},
+		}},
 	})
 	pack := makeZip(t, filepath.Join(dir, "pack.mrpack"),
 		map[string][]byte{"modrinth.index.json": index})

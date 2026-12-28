@@ -1,10 +1,12 @@
 // Rdzeń aplikacji „Mody do Horizona” (etap 2) — logika niezależna od GUI.
 //
 // Ta sama logika co w horizon_mods.py + gui_logic.py: analiza .jar/.mrpack/
-// .hmod z polskim raportem zgodności, konwersja danych/assetów do .hmod
-// z cache SHA-256, instalacja/włączanie/wyłączanie, presety LOD/zoom,
-// kopie zapasowe konfiguracji, wykrywanie instancji i delegowanie paczek
-// .mrpack do oficjalnego CLI Horizona. Tylko biblioteka standardowa Go;
+// .zip/.hmod z polskim raportem zgodności, konwersja danych/assetów do
+// .hmod z cache SHA-256, instalacja/włączanie/wyłączanie, presety
+// LOD/zoom, kopie zapasowe konfiguracji i wykrywanie instancji.
+// Modpacki: modpack.go (raport mod po modzie + instalacja osadzonej
+// części; pliki tylko z manifestu pobiera oficjalne CLI Horizona).
+// Tylko biblioteka standardowa Go;
 // GUI Windows jest w main_windows.go (Win32 API, bez CGO).
 package main
 
@@ -80,7 +82,8 @@ var verdictPL = map[string]string{
 	"niepotrzebny": "NIEPOTRZEBNY W HORIZONIE",
 	"zgodny":       "ZGODNY Z HORIZONEM",
 	"odrzucony":    "ODRZUCONY (bezpieczeństwo)",
-	"mrpack":       "MODPACK — INSTALUJE LAUNCHER HORIZONA",
+	"mrpack":       "MODPACK",
+	"modpack":      "MODPACK",
 }
 
 // ---------- pomocnicze ----------
@@ -733,7 +736,7 @@ func analyzeJar(path string) (*JarReport, error) {
 	case "zoom":
 		rep.Verdict = "niepotrzebny"
 		rep.Reasons = append(rep.Reasons,
-			"Zoom w Javie zastępuje wbudowany zoom Horizon Launcher Plus (C + kółko, bez limitu).")
+			"Zoom w Javie jest niepotrzebny — zoom dodasz z Biblioteki modów launchera: InfiniteZoom (C + kółko, bez limitu).")
 		return rep, nil
 	case "library":
 		rep.Verdict = "niepotrzebny"
@@ -1079,97 +1082,7 @@ func intFromMeta(meta map[string]interface{}, key string) int {
 	return 0
 }
 
-// ---------- analiza .mrpack ----------
-
-type MrpackReport struct {
-	Path           string
-	SHA256         string
-	Name           string
-	VersionID      string
-	Minecraft      string
-	Loader         string
-	FilesTotal     int
-	ByCategory     map[string]int
-	OverridesFiles int
-	SecurityErrors []string
-	Warnings       []string
-	Sample         map[string][]string
-}
-
-func analyzeMrpack(path string) (*MrpackReport, error) {
-	hash, err := sha256File(path)
-	if err != nil {
-		return nil, fmt.Errorf("Nie ma takiego pliku: %s", path)
-	}
-	rep := &MrpackReport{Path: path, SHA256: hash,
-		ByCategory: map[string]int{}, Sample: map[string][]string{}}
-	zrc, err := openZip(path)
-	if err != nil {
-		return nil, err
-	}
-	defer zrc.Close()
-	zr := &zrc.Reader
-	chk := checkArchive(zr)
-	rep.SecurityErrors = chk.errors
-	rep.Warnings = append(rep.Warnings, chk.warnings...)
-	for _, name := range entryNames(zr) {
-		if strings.HasPrefix(name, "overrides/") ||
-			strings.HasPrefix(name, "client-overrides/") ||
-			strings.HasPrefix(name, "server-overrides/") {
-			rep.OverridesFiles++
-		}
-	}
-	raw := readEntry(zr, "modrinth.index.json", maxMetadataBytes)
-	if raw == nil {
-		return nil, fmt.Errorf("To nie wygląda na .mrpack: brak modrinth.index.json w archiwum.")
-	}
-	var index map[string]interface{}
-	if err := json.Unmarshal(raw, &index); err != nil {
-		return nil, fmt.Errorf("modrinth.index.json nie jest poprawnym JSON-em.")
-	}
-	rep.Name = jsonString(index, "name")
-	rep.VersionID = jsonString(index, "versionId")
-	if deps, ok := index["dependencies"].(map[string]interface{}); ok {
-		rep.Minecraft = jsonString(deps, "minecraft")
-		for _, key := range []string{"fabric-loader", "quilt-loader", "forge", "neoforge"} {
-			if v := jsonString(deps, key); v != "" {
-				rep.Loader = key + " " + v
-			}
-		}
-	}
-	files, _ := index["files"].([]interface{})
-	rep.FilesTotal = len(files)
-	for _, f := range files {
-		m, _ := f.(map[string]interface{})
-		fpath := jsonString(m, "path")
-		base := filepath.Base(fpath)
-		var cat string
-		switch {
-		case strings.HasPrefix(fpath, "resourcepacks/"):
-			cat = "resourcepacki (działają w Horizonie)"
-		case strings.HasPrefix(fpath, "shaderpacks/"):
-			cat = "shaderpacki (format Iris/OptiFine obsługiwany częściowo)"
-		case strings.HasPrefix(fpath, "mods/"):
-			switch knownCategory("", base) {
-			case "perf":
-				cat = "mody wydajnościowe (niepotrzebne)"
-			case "zoom":
-				cat = "zoom Java (zastąpiony)"
-			case "library":
-				cat = "biblioteki (niepotrzebne same w sobie)"
-			default:
-				cat = "mody do analizy pojedynczo (jar)"
-			}
-		default:
-			cat = "inne pliki"
-		}
-		rep.ByCategory[cat]++
-		if len(rep.Sample[cat]) < 5 {
-			rep.Sample[cat] = append(rep.Sample[cat], base)
-		}
-	}
-	return rep, nil
-}
+// Analiza .mrpack/.zip z modami: modpack.go.
 
 // ---------- analiza i instalacja .hmod ----------
 
@@ -1411,10 +1324,26 @@ func listInstalled(instance string) []InstalledMod {
 		files, _ := filepath.Glob(filepath.Join(instance, spec.subdir, "*.hmod"))
 		sort.Strings(files)
 		for _, f := range files {
+			// ID z manifestu paczki, nie z nazwy pliku: plik
+			// InfiniteZoom-Horizon-26.3.hmod ma id "infinitezoom"
+			// i wpis mod.infinitezoom:true w horizon-mods.txt.
 			id := strings.TrimSuffix(filepath.Base(f), ".hmod")
+			if data, err := os.ReadFile(f); err == nil {
+				if mid := packageModID(data); mid != "" {
+					id = mid
+				}
+			}
+			on := enabled[id]
+			if !on {
+				for k, v := range enabled {
+					if v && strings.EqualFold(k, id) {
+						on = true
+					}
+				}
+			}
 			result = append(result, InstalledMod{
 				Plik: f, Folder: spec.subdir, Rodzaj: spec.kind,
-				ID: id, Wlaczony: enabled[id]})
+				ID: id, Wlaczony: on})
 		}
 	}
 	return result
@@ -1428,19 +1357,18 @@ type Preset struct {
 	Opis           string
 	RenderDistance int
 	LodDistance    int
-	ZoomMaxX       int
 }
 
-// ZoomMaxX w presetach: 0 = zoom bez limitu.
+// Presety widoku nie ruszają zooma — zoom to InfiniteZoom z Biblioteki.
 var presets = []Preset{
 	{"wydajnosc", "Wydajność",
-		"Maksymalne FPS: skromny render distance, LOD 64, wbudowany zoom bez limitu (C + kółko).", 8, 64, 0},
+		"Maksymalne FPS: skromny render distance, LOD 64.", 8, 64},
 	{"zbalansowany", "Zbalansowany (polecany)",
-		"Polecany start: render 12 + LOD 256 (przykład z dokumentacji Horizona), wbudowany zoom bez limitu (C + kółko).", 12, 256, 0},
+		"Polecany start: render 12 + LOD 256 (przykład z dokumentacji Horizona).", 12, 256},
 	{"daleki-widok", "Daleki widok",
-		"Daleko widać: render 16 + LOD 512, wbudowany zoom bez limitu (C + kółko). Wymaga mocniejszego GPU.", 16, 512, 0},
+		"Daleko widać: render 16 + LOD 512. Wymaga mocniejszego GPU.", 16, 512},
 	{"maksymalny", "Maksymalny",
-		"LOD 1024 chunków i wbudowany zoom bez limitu (C + kółko). Na zintegrowanym GPU Horizon sam ograniczy daleki teren.", 16, 1024, 0},
+		"LOD 1024 chunków. Na zintegrowanym GPU Horizon sam ograniczy daleki teren.", 16, 1024},
 }
 
 func presetByKey(key string) (Preset, bool) {
@@ -1453,12 +1381,13 @@ func presetByKey(key string) (Preset, bool) {
 }
 
 func (p Preset) FullDescription() string {
-	return fmt.Sprintf("%s: render distance %d chunków, daleki teren (LOD) %d chunków, wbudowany zoom bez limitu (przytrzymaj C i kręć kółkiem). %s",
+	return fmt.Sprintf("%s: render distance %d chunków, daleki teren (LOD) %d chunków. %s",
 		p.Label, p.RenderDistance, p.LodDistance, p.Opis)
 }
 
-const zoomNote = "Zoom bez limitu: przytrzymaj C i kręć kółkiem — każde kręcenie przybliża bardziej. " +
-	"Nie ma ściany 50×/1000×; opcjonalny limit ustawisz tylko świadomie w Ustawieniach gry. " +
+const zoomNote = "Zoom: launcher nie włącza go sam — dodaj InfiniteZoom z Biblioteki modów " +
+	"(przytrzymaj C i kręć kółkiem, bez limitu). Config: config/infinitezoom-client.toml " +
+	"albo w grze Opcje > Mody > InfiniteZoom > Config. " +
 	"Zoom powiększa tylko to, co gra już rysuje — daleki teren daje LOD, nie zoom."
 
 func mergeKeyValueFile(path string, updates map[string]string) error {
@@ -1524,8 +1453,8 @@ func applyPreset(instance, presetKey string) (map[string]interface{}, error) {
 	}
 	record := map[string]interface{}{
 		"preset": preset.Key, "render_distance_chunki": preset.RenderDistance,
-		"lod_distance_chunki": preset.LodDistance, "zoom_bez_limitu": preset.ZoomMaxX == 0,
-		"zoom_uwaga": zoomNote, "opis": preset.Opis,
+		"lod_distance_chunki": preset.LodDistance,
+		"zoom_uwaga":          zoomNote, "opis": preset.Opis,
 	}
 	if backup != "" {
 		record["kopia_zapasowa"] = backup
@@ -1592,42 +1521,6 @@ func formatJarReport(rep *JarReport) string {
 		lines = append(lines, "  niestandardowe typy lootu: "+
 			strings.Join(rep.CustomLootTypes, ", "))
 	}
-	for _, w := range rep.Warnings {
-		lines = append(lines, "  ! "+w)
-	}
-	for _, e := range rep.SecurityErrors {
-		lines = append(lines, "  !! BŁĄD BEZPIECZEŃSTWA: "+e)
-	}
-	return strings.Join(lines, "\n")
-}
-
-func formatMrpackReport(rep *MrpackReport) string {
-	var lines []string
-	lines = append(lines,
-		"Plik: "+rep.Path,
-		"SHA-256: "+rep.SHA256,
-		fmt.Sprintf("Modpack: %s %s (Minecraft %s, %s)", rep.Name, rep.VersionID,
-			firstNonEmpty(rep.Minecraft, "?"), firstNonEmpty(rep.Loader, "loader ?")),
-		fmt.Sprintf("Plików w manifeście: %d; overrides: %d",
-			rep.FilesTotal, rep.OverridesFiles))
-	type kv struct {
-		k string
-		v int
-	}
-	var cats []kv
-	for k, v := range rep.ByCategory {
-		cats = append(cats, kv{k, v})
-	}
-	sort.Slice(cats, func(i, j int) bool { return cats[i].v > cats[j].v })
-	for _, c := range cats {
-		line := fmt.Sprintf("  - %s: %d", c.k, c.v)
-		if sample := rep.Sample[c.k]; len(sample) > 0 {
-			line += " (np. " + strings.Join(sample, ", ") + ")"
-		}
-		lines = append(lines, line)
-	}
-	lines = append(lines,
-		"Uwaga: to analiza manifestu bez pobierania. Właściwą konwersję paczki robi launcher Horizona (Modpacks → Import → Port); ten raport mówi wcześniej, czego się spodziewać.")
 	for _, w := range rep.Warnings {
 		lines = append(lines, "  ! "+w)
 	}

@@ -119,7 +119,7 @@ var (
 	brushBG, brushSidebar, brushInput, brushCard      uintptr
 	uxtheme                                           = syscall.NewLazyDLL("uxtheme.dll")
 	fontNormal, fontBold, fontTitle, fontBig, fontNav uintptr
-	fontSmall, fontEyebrow, fontLogo                  uintptr
+	fontSmall, fontEyebrow, fontLogo, fontMono        uintptr
 	appInstance                                       uintptr
 	uiScale                                           = 1.0
 	userFontScale                                     = 1.0
@@ -140,6 +140,7 @@ const (
 	fontRoleSmall
 	fontRoleEyebrow
 	fontRoleLogo
+	fontRoleMono // logi: monospace, stała wysokość linii
 )
 
 var pendingFontRoles = map[uintptr]int{}
@@ -265,6 +266,8 @@ func setFont(hwnd, font uintptr) {
 		pendingFontRoles[hwnd] = fontRoleEyebrow
 	case fontLogo:
 		pendingFontRoles[hwnd] = fontRoleLogo
+	case fontMono:
+		pendingFontRoles[hwnd] = fontRoleMono
 	default:
 		pendingFontRoles[hwnd] = fontRoleNormal
 	}
@@ -286,6 +289,8 @@ func fontForRole(role int) uintptr {
 		return fontEyebrow
 	case fontRoleLogo:
 		return fontLogo
+	case fontRoleMono:
+		return fontMono
 	default:
 		return fontNormal
 	}
@@ -340,9 +345,13 @@ func makeFont(height int32, bold bool) uintptr {
 }
 
 func makeFontWeight(height, weight int32) uintptr {
+	return makeFontFace(height, weight, "Segoe UI")
+}
+
+func makeFontFace(height, weight int32, face string) uintptr {
 	font, _, _ := proc(gdi32, "CreateFontW").Call(
 		uintptr(height), 0, 0, 0, uintptr(weight), 0, 0, 0,
-		1, 0, 0, 5, 0, uintptr(unsafe.Pointer(utf16Ptr("Segoe UI"))))
+		1, 0, 0, 5, 0, uintptr(unsafe.Pointer(utf16Ptr(face))))
 	return font
 }
 
@@ -364,6 +373,7 @@ func createFonts() {
 	fontSmall = makeFontWeight(scaledFontSize(11), 400)
 	fontEyebrow = makeFontWeight(scaledFontSize(10), 700)
 	fontLogo = makeFontWeight(scaledFontSize(25), 800)
+	fontMono = makeFontFace(scaledFontSize(12.5), 400, "Consolas")
 }
 
 func makeBrush(color uintptr) uintptr {
@@ -389,6 +399,7 @@ const (
 	secInstances
 	secVersions
 	secMods
+	secLibrary
 	secGameSettings
 	secServers
 	secLogs
@@ -398,8 +409,8 @@ const (
 
 var sectionPlainNames = []string{
 	"Start / Graj", "Instalacja i aktualizacje", "Instancje", "Wersje / buildy",
-	"Mody i paczki", "Ustawienia gry", "Serwery", "Logi i diagnostyka",
-	"Ustawienia launchera",
+	"Mody i paczki", "Biblioteka modów", "Ustawienia gry", "Serwery",
+	"Logi i diagnostyka", "Ustawienia launchera",
 }
 
 var sectionEyebrows = []string{
@@ -408,6 +419,7 @@ var sectionEyebrows = []string{
 	"ŚWIATY  •  MODY  •  USTAWIENIA",
 	"BUILDY  •  PODPISANE WYDANIA",
 	"KONWERSJA  •  CACHE  •  PACZKI",
+	"PRZETŁUMACZONE MODY  •  JEDEN KLIK",
 	"RENDER  •  LOD  •  ZOOM",
 	"MULTIPLAYER  •  HOSTING",
 	"DIAGNOSTYKA  •  BENCHMARK FPS",
@@ -420,6 +432,7 @@ var sectionNames = []string{
 	"Instancje",
 	"Wersje / buildy",
 	"Mody i paczki",
+	"Biblioteka modów",
 	"Ustawienia gry",
 	"Serwery",
 	"Logi i diagnostyka",
@@ -495,6 +508,14 @@ const (
 	idDatapackRemove  = 4421
 	idPacksRefresh    = 4422
 
+	idLibList          = 4451
+	idLibInstall       = 4452
+	idLibDisable       = 4453
+	idLibRefresh       = 4454
+	idLibSearchEdit    = 4455
+	idLibCategoryCombo = 4456
+	idLibToggle        = 4457
+
 	idGamePresetCombo = 4501
 	idGameApplyPreset = 4502
 	idGameApplyCustom = 4503
@@ -505,6 +526,7 @@ const (
 	idGameZoomInstall = 4508
 	idGameZoomApply   = 4509
 	idGameZoomPreset0 = 4510 // + indeks presetu zoomu (0..6)
+	idGameZoomDolly   = 4517
 
 	idSrvList       = 4601
 	idSrvAdd        = 4602
@@ -576,15 +598,16 @@ const (
 )
 
 type ctl struct {
-	hwnd      uintptr
-	section   int // -1 = zawsze widoczna (nagłówek/sidebar/status)
-	x, y      int32
-	w, h      int32
-	fontRole  int
-	colorRole int
-	kind      int
-	id        int
-	visible   bool
+	hwnd       uintptr
+	section    int // -1 = zawsze widoczna (nagłówek/sidebar/status)
+	x, y       int32
+	w, h       int32
+	fontRole   int
+	colorRole  int
+	kind       int
+	id         int
+	visible    bool
+	startCard3 bool // kontrolka karty 3 Startu (chowana pod banerem)
 	// Ostatni zastosowany prostokąt — layout pomija niezmienione kontrolki.
 	lastX, lastY, lastW, lastH int32
 	laidOut                    bool
@@ -677,10 +700,14 @@ type launcherApp struct {
 	modFileEdit, modVerdict, modReport, modForceCheck uintptr
 	modsList, modSearchEdit                           uintptr
 	packKindCombo, packsList                          uintptr
+	libList, libDetail, libStatus                     uintptr
+	libSearchEdit, libCategoryCombo                   uintptr
+	libFiltered                                       []int // wiersz listy -> indeks katalogu
 	worldCombo, datapacksList                         uintptr
 
 	gamePresetCombo, gamePresetDesc, gameCurrent uintptr
 	zoomStatus, zoomMaxEdit, zoomHint            uintptr
+	zoomDollyCheck                               uintptr
 	renderEdit, lodCombo, backupsList            uintptr
 
 	srvList, srvNameEdit, srvAddrEdit   uintptr
@@ -723,6 +750,16 @@ func (a *launcherApp) register(hwnd uintptr, section int, x, y, w, h int32) uint
 	a.ctlByHwnd[hwnd] = len(a.ctls) - 1
 	if isBackgroundCtlKind(kind) {
 		setWindowZOrder(hwnd, hwndBottom)
+	}
+	if isHoverKind(kind) {
+		// Hover zdarzeniowy: subclass + TrackMouseEvent(TME_LEAVE),
+		// odmalowanie tylko tej kontrolki przy wejściu/wyjściu.
+		installHoverSubclass(hwnd)
+		// Ramka pola jest rejestrowana tuż przed kontrolką.
+		if (kind == ctlKindCombo || kind == ctlKindEdit || kind == ctlKindList) &&
+			len(a.ctls) >= 2 && a.ctls[len(a.ctls)-2].kind == ctlKindField {
+			linkFieldFrame(hwnd, a.ctls[len(a.ctls)-2].hwnd)
+		}
 	}
 	return hwnd
 }
@@ -783,6 +820,9 @@ func (a *launcherApp) applyVisibility() {
 		want := c.section == -1 || c.section == a.section
 		if isCrashBannerID(c.id) {
 			want = a.crashBanner && a.section == secStart
+		}
+		if c.startCard3 && a.crashBanner {
+			want = false
 		}
 		if c.visible != want {
 			c.visible = want
@@ -931,14 +971,20 @@ func (a *launcherApp) mapControlRect(c *ctl, m layoutMetrics) (int32, int32, int
 			m.SidebarW - round32(24*fs), round32(44 * fs)
 	}
 	// Logo/podpis u góry, informacje i status przy dole sidebara.
+	// Status dostaje wysokość na 4 linie małego fontu, informacje
+	// 2 linie — nic nie jest przycinane przy niższym oknie, a blok
+	// nadal mieści się pod nawigacją przy minimalnym rozmiarze.
 	if c.y >= 650 {
-		bottom := m.ClientH - round32(18*fs)
+		bottom := m.ClientH - round32(sidebarBottomMarg*fs)
+		statusH := round32(sidebarStatusH * fs)
 		if c.y >= 740 {
-			return round32(20 * fs), bottom - round32(44*fs),
-				m.SidebarW - round32(40*fs), round32(44 * fs)
+			return round32(20 * fs), bottom - statusH,
+				m.SidebarW - round32(40*fs), statusH
 		}
-		return round32(20 * fs), bottom - round32(132*fs),
-			m.SidebarW - round32(40*fs), round32(76 * fs)
+		infoH := round32(sidebarInfoH * fs)
+		return round32(20 * fs),
+			bottom - statusH - round32(sidebarBottomGap*fs) - infoH,
+			m.SidebarW - round32(40*fs), infoH
 	}
 	return round32(float64(c.x) * fs), round32(float64(c.y) * fs),
 		round32(float64(c.w) * fs), round32(float64(c.h) * fs)
@@ -962,7 +1008,11 @@ func (a *launcherApp) scaledRect(x, y, w, h int32) rect {
 	return rect{px, py, px + pw, py + ph}
 }
 
-func (a *launcherApp) setStatus(text string) { setText(a.statusLabel, text) }
+func (a *launcherApp) setStatus(text string) {
+	// Długie komunikaty skracamy do pola statusu sidebara, żeby
+	// ostatnia linia nie była przycinana przy niższym oknie.
+	setText(a.statusLabel, text)
+}
 
 func isTabStopKind(kind int) bool {
 	switch kind {
@@ -1026,6 +1076,13 @@ func (a *launcherApp) switchSection(section int) {
 	a.section = section
 	a.ensureSection(section)
 	if changed {
+		// Hover nie zostaje na poprzedniej sekcji: po przełączeniu
+		// obramówkę ma tylko aktywna pozycja sidebaru (zrzut 1.4.5
+		// pokazywał Start i Serwery naraz).
+		for _, btn := range a.navBtns {
+			delete(hoverState, btn)
+			hoverTracking[btn] = false
+		}
 		diagInfo("ui", "sekcja: %s", sectionPlainNames[section])
 		diagSetOp("sekcja:" + sectionPlainNames[section])
 		for _, btn := range a.navBtns {
@@ -1043,11 +1100,16 @@ func (a *launcherApp) switchSection(section int) {
 		}
 	}
 	switch section {
+	case secLibrary:
+		a.refreshLibrary()
 	case secMods:
 		if a.modsDirty {
 			a.refreshModsAndPacks()
 		}
 	case secGameSettings:
+		// Checkbox dosuwania zawsze zgodny z configiem/settings
+		// przy otwarciu sekcji (też po GRAJ).
+		setCheckState(a.zoomDollyCheck, !a.settings.InfiniteZoomNoCameraDolly)
 		if a.gameDirty {
 			a.refreshGameSettings()
 		}
@@ -1324,6 +1386,21 @@ func (a *launcherApp) fieldFrame(section int, x, y, w, h int32, raw bool) {
 	a.register(hwnd, section, x-2, y-2, w+4, h+4)
 }
 
+// removeVScroll zdejmuje pionowy pasek przewijania z pola, którego
+// tekst mieści się w całości (np. „O programie”): natywny scrollbar
+// EDIT jest jasny mimo DarkMode_Explorer i psuł czysty ciemny
+// wygląd (zrzut Jakuba 1.4.5). Bez hacków rysowania scrollbara.
+func removeVScroll(hwnd uintptr) {
+	if hwnd == 0 {
+		return
+	}
+	gwlStyle := ^uintptr(15) // -16
+	style, _, _ := proc(user32, "GetWindowLongPtrW").Call(hwnd, gwlStyle)
+	proc(user32, "SetWindowLongPtrW").Call(hwnd, gwlStyle, style&^uintptr(wsVScroll))
+	proc(user32, "SetWindowPos").Call(hwnd, 0, 0, 0, 0, 0,
+		0x0001|0x0002|0x0004|0x0020) // NOSIZE|NOMOVE|NOZORDER|FRAMECHANGED
+}
+
 func applyDarkControlTheme(hwnd uintptr) {
 	if currentPalette.Dark {
 		proc(uxtheme, "SetWindowTheme").Call(hwnd,
@@ -1358,6 +1435,9 @@ func (a *launcherApp) combo(section int, x, y, w int32, id int) uintptr {
 		wsChild|wsTabStop|cbsDropDownList|cbsHasStrings|cbsOwnerDrawFixed,
 		x, y, w, 280, a.hwnd, uintptr(id))
 	setFont(hwnd, fontNormal)
+	// DarkMode_Explorer trzyma ciemny pasek przewijania listy, ale
+	// natywny przycisk strzałki i tak jest biały — przykrywa go
+	// paintComboArrow w subclassie (theme_windows.go).
 	applyDarkControlTheme(hwnd)
 	sendMessage(hwnd, cbSetItemHeight, ^uintptr(0), 30)
 	sendMessage(hwnd, cbSetItemHeight, 0, 28)

@@ -123,20 +123,20 @@ func copyToClipboard(text string) bool {
 
 // ---------- Start / Graj ----------
 
-// confirmZoomTrust asks the one-time consent on the UI thread. The actual
-// zoom installation/build happens in the background (see play).
-func (a *launcherApp) confirmZoomTrust() bool {
-	if a.settings.ZoomTrustGranted {
+// confirmNativeCodeTrust: jednorazowa zgoda na kod natywny modów
+// biblioteki, pytana na wątku UI.
+func (a *launcherApp) confirmNativeCodeTrust() bool {
+	if a.settings.NativeCodeTrustGranted {
 		return true
 	}
-	if !confirmBox(a.hwnd, "Wbudowany zoom — jednorazowa zgoda",
-		"Zoom bez limitu jest już wbudowany w ten launcher: przytrzymaj C i kręć kółkiem — każde kręcenie przybliża bardziej.\n\n"+
-			"Żeby działał w grze, oficjalny launcher Horizona musi raz skompilować jego kod natywny na Twoim komputerze. "+
-			"Kod natywny działa bez piaskownicy, z Twoimi uprawnieniami — źródło jest w repozytorium launchera (windows-app/zoommod).\n\n"+
-			"Zgadzasz się na zbudowanie wbudowanego zoomu?") {
+	if !confirmBox(a.hwnd, "Mody launchera — jednorazowa zgoda",
+		"Mody z Biblioteki modów (203, w tym InfiniteZoom) są wbudowane w ten launcher.\n\n"+
+			"Żeby działały w grze, oficjalny launcher Horizona musi raz skompilować ich kod natywny na Twoim komputerze. "+
+			"Kod natywny działa bez piaskownicy, z Twoimi uprawnieniami — źródła są w repozytorium launchera (windows-app/mods).\n\n"+
+			"Zgadzasz się na zbudowanie modów launchera?") {
 		return false
 	}
-	a.settings.ZoomTrustGranted = true
+	a.settings.NativeCodeTrustGranted = true
 	a.saveSettings()
 	return true
 }
@@ -149,12 +149,19 @@ type playRequest struct {
 	account   string
 	server    string
 	joinCode  string
-	useZoom   bool
-	zoomMax   int // 0 = bez limitu
+	// zoomName: nazwa włączonego moda zoom z biblioteki (np.
+	// InfiniteZoom), tylko do statusu. GRAJ żadnego zooma nie włącza.
+	zoomName string
+	// instanceVersion: graj wersję wybraną dla instancji przez
+	// native-build (mod build), bez --version omijającego mody.
+	instanceVersion bool
+	// noLibrary: brak zgody na kod natywny — GRAJ wyłącza mody
+	// biblioteki i buduje grę bez nich.
+	noLibrary bool
 }
 
 // play runs entirely off the UI thread: authoritative instance check,
-// zoom install, native-build, then the game itself.
+// library mods sync, native-build, then the game itself.
 func (a *launcherApp) play(server, joinCode string) {
 	if a.gameRunning {
 		a.setStatus("Gra już się uruchamia…")
@@ -184,23 +191,30 @@ func (a *launcherApp) play(server, joinCode string) {
 	if idx := comboSel(a.homeAccountCombo); idx >= 0 && idx < len(a.accounts) {
 		account = a.accounts[idx].Name
 	}
-	useZoom := inst.Path != ""
-	if useZoom && !a.confirmZoomTrust() {
-		if !confirmBox(a.hwnd, "Wbudowany zoom",
-			"Nie wyrażono zgody na zbudowanie wbudowanego zoomu.\n\nUruchomić grę mimo to, bez wbudowanego zoomu?") {
+	libraryEnabled := enabledLibraryMods(inst.Path)
+	noLibrary := false
+	if len(libraryEnabled) > 0 && !a.confirmNativeCodeTrust() {
+		if !confirmBox(a.hwnd, "Mody biblioteki",
+			"Nie wyrażono zgody na zbudowanie modów launchera.\n\nUruchomić grę mimo to, bez modów biblioteki?") {
 			return
 		}
-		useZoom = false
+		noLibrary = true // wyłączymy je w tle (noLibrary w req poniżej)
 	}
-	diagInfo("graj", "GRAJ: instancja=%s (CLI: %s) wersja=%s konto=%s serwer=%s kod=%s zoom=%v",
+	zoomName := ""
+	if m := enabledZoomLibraryMod(inst.Path); m != nil {
+		zoomName = m.Name
+	}
+	diagInfo("graj", "GRAJ: instancja=%s (CLI: %s) wersja=%s konto=%s serwer=%s kod=%s modów_biblioteki=%d zoom=%s",
 		inst.DisplayName(), inst.CLIArgName(), firstNonEmpty(version, "latest"),
 		firstNonEmpty(account, "(domyślne)"), server,
-		map[bool]string{true: "***", false: ""}[joinCode != ""], useZoom)
+		map[bool]string{true: "***", false: ""}[joinCode != ""],
+		len(libraryEnabled), firstNonEmpty(zoomName, "(brak)"))
 	req := playRequest{
 		cli: a.cli, inst: inst,
 		instances: append([]InstanceCandidate(nil), a.instances...),
 		version:   version, account: account,
-		server: server, joinCode: joinCode, useZoom: useZoom, zoomMax: a.settings.ZoomMax,
+		server: server, joinCode: joinCode, zoomName: zoomName,
+		noLibrary: noLibrary,
 	}
 	a.gameRunning = true
 	a.updateBusyUI()
@@ -273,65 +287,87 @@ func (a *launcherApp) playInBackground(req playRequest) {
 	// If the CLI list is unavailable, inst.CLIArgName() is already the safe
 	// fallback ("Horizon" for the main instance, folder name otherwise).
 
-	// 2) Built-in zoom: install in background, build via official CLI.
-	buildZoom := false
-	if req.useZoom && inst.Path != "" {
-		diagInfo("graj", "etap 2/4: instalacja/migracja wbudowanego zoomu")
-		zoomStarted := time.Now()
-		zoomStatus, zoomErr := installBuiltinZoom(inst.Path, req.zoomMax)
-		diagTimed("zoom:instalacja", zoomStarted, zoomErr)
-		if zoomErr == nil {
-			diagInfo("zoom", "status po instalacji: %s", zoomStatus.Describe())
-		}
-		if zoomErr != nil {
-			err := zoomErr
-			zoomErr := err
-			a.postToUI(func(string, error) {
-				if confirmBox(a.hwnd, "Wbudowany zoom",
-					zoomErr.Error()+"\n\nUruchomić grę mimo to, bez wbudowanego zoomu?") {
-					req.useZoom = false
-					guardGo("graj", func() { a.launchGame(req, inst, false, cliInstances) },
-						func(err error) { a.playFailed("Gra nie wystartowała", err.Error()) })
-				} else {
-					a.gameRunning = false
-					a.updateBusyUI()
-					setText(a.gameStatus, "Status gry: nie uruchomiono.")
-				}
-			})
+	// 2) Mody biblioteki. GRAJ NIE instaluje ani nie włącza żadnego
+	// zooma — zoom działa tylko, gdy użytkownik sam włączył
+	// InfiniteZoom/lornetkę w Bibliotece. Resztki dawnych modów
+	// instancji porządkujemy po cichu, konflikty grup rozwiązujemy
+	// automatycznie, paczki włączonych
+	// modów aktualizujemy, a native-build poniżej zbuduje je z grą.
+	// Obcy plik jednego moda nie blokuje gry — zgłaszamy go w statusie.
+	buildMods := false
+	if inst.Path != "" {
+		if cleaned, err := cleanupLegacyInstanceMods(inst.Path); err != nil {
+			a.playFailed("Gra nie wystartowała",
+				"Nie udało się uporządkować modów instancji: "+err.Error())
 			return
+		} else if cleaned {
+			buildMods = true
+			a.postToUI(func(string, error) { a.setStatus("Uporządkowano mody instancji.") })
 		}
-		buildZoom = true
 	}
-	a.launchGame(req, inst, buildZoom, cliInstances)
+	if req.noLibrary && inst.Path != "" {
+		for _, m := range enabledLibraryMods(inst.Path) {
+			if err := disableLibraryMod(inst.Path, m); err == nil {
+				buildMods = true
+			}
+		}
+		diagInfo("biblioteka", "GRAJ bez zgody na kod natywny: mody biblioteki wyłączone")
+	} else if inst.Path != "" {
+		for _, msg := range resolveAllLibraryConflicts(inst.Path) {
+			buildMods = true
+			diagInfo("biblioteka", "GRAJ konflikt: %s", msg)
+			m := msg
+			a.postToUI(func(string, error) { a.setStatus(m) })
+		}
+		synced, warnings := syncLibraryModsForPlay(inst.Path)
+		if len(synced) > 0 {
+			buildMods = true
+			diagInfo("biblioteka", "GRAJ: mody biblioteki do zbudowania: %s", strings.Join(synced, ", "))
+		}
+		for _, warning := range warnings {
+			diagWarn("biblioteka", "GRAJ: pominięto mod biblioteki: %s", warning)
+		}
+		if len(warnings) > 0 {
+			msg := "Pominięto mod biblioteki: " + strings.Join(warnings, "; ")
+			a.postToUI(func(string, error) { a.setStatus(msg) })
+		}
+	}
+	a.launchGame(req, inst, buildMods, cliInstances)
 }
 
 func (a *launcherApp) launchGame(req playRequest, inst InstanceCandidate,
-	buildZoom bool, cliInstances []CLIInstance) {
-	if buildZoom {
+	buildMods bool, cliInstances []CLIInstance) {
+	if buildMods {
 		diagInfo("graj", "etap 3/4: budowa modów (native-build) przez oficjalny Horizon")
+		a.postToUI(func(string, error) {
+			setText(a.gameStatus, "Status gry: buduję mody biblioteki…")
+			a.setStatus("Buduję włączone mody biblioteki… pierwsza budowa może pobierać SDK i potrwać.")
+		})
 		build := runHorizonCLI(req.cli, 20*time.Minute,
-			horizonCLIArgs("native-build", map[string]string{"instance": inst.CLIArgName()})...)
+			horizonCLIArgs("native-build", map[string]string{
+				"instance": inst.CLIArgName(), "version": req.version})...)
+		diagInfo("biblioteka", "native-build: err=%v wyjście: %s", build.Err,
+			truncateForLog(build.Output, 2000))
 		if build.Err != nil && isNoInstanceError(build.Output) {
 			a.playFailed("Gra nie wystartowała",
 				missingInstanceMessage(inst.CLIArgName(), cliInstances))
 			return
 		}
-		if isZoomLeftOut(build.Output) {
-			// Horizon pominął zoom (np. paczka nie pasuje do buildu).
-			// Nie blokujemy całej gry bez wyboru i nie pokazujemy
-			// potrójnego angielskiego logu.
+		if build.Err != nil || modsLeftOut(build.Output) {
+			// Horizon nie zbudował/pominął mod biblioteki. Nie blokujemy
+			// całej gry bez wyboru i nie pokazujemy angielskiego logu.
+			out := build.Output
 			a.postToUI(func(string, error) {
-				if confirmBox(a.hwnd, "Wbudowany zoom",
-					zoomBuildFailureMessage(build.Output)+
-						"\n\nUruchomić grę mimo to, bez wbudowanego zoomu?") {
-					req.useZoom = false
-					guardGo("graj", func() { a.playWithoutZoom(req, inst, cliInstances) },
+				if confirmBox(a.hwnd, "Mody biblioteki",
+					nativeBuildFailureMessage(out)+
+						"\n\nUruchomić grę mimo to, bez modów biblioteki?") {
+					guardGo("graj", func() { a.playWithoutLibraryMods(req, inst, cliInstances) },
 						func(err error) { a.playFailed("Gra nie wystartowała", err.Error()) })
 				} else {
 					a.gameRunning = false
 					a.updateBusyUI()
 					setText(a.gameStatus, "Status gry: nie uruchomiono.")
-					a.setStatus("Nie uruchomiono gry — wbudowany zoom został pominięty przez Horizona.")
+					a.setStatus("Nie uruchomiono gry — mod biblioteki nie został zbudowany.")
 					if a.settings.WhilePlaying == "minimize" {
 						proc(user32, "ShowWindow").Call(a.hwnd, 9) // SW_RESTORE
 					}
@@ -339,27 +375,114 @@ func (a *launcherApp) launchGame(req playRequest, inst InstanceCandidate,
 			})
 			return
 		}
-		if build.Err != nil {
-			a.playFailed("Wbudowany zoom", zoomBuildFailureMessage(build.Output))
-			return
+	}
+	// Po native-build instancja gra build z modami wybrany przez
+	// oficjalny launcher; play --version <nightly> omijałby go i gra
+	// startowała bez modów biblioteki. Dlatego wersji nie podajemy.
+	playVersion := playVersionAfterNativeBuild(req.version,
+		buildMods || req.instanceVersion)
+	args := playArgs(inst.CLIArgName(), playVersion, req.account, req.server, req.joinCode, "")
+	diagInfo("graj", "etap 4/4: start gry: horizon-launcher %s", strings.Join(args, " "))
+	runPlay := func() (string, error) {
+		diagSetOp("graj:start-procesu")
+		playProcStarted := time.Now()
+		cmd := exec.Command(req.cli, args...)
+		stdout, stderr := configureCLICommand(cmd)
+		err := cmd.Start()
+		if err == nil && cmd.Process != nil {
+			diagInfo("graj", "proces oficjalnego launchera uruchomiony (pid=%d) po %s",
+				cmd.Process.Pid, time.Since(playProcStarted).Round(time.Millisecond))
+			err = cmd.Wait()
+		}
+		diagTimed("graj:proces-launchera", playProcStarted, err)
+		output := combineCLIOutput(stdout.String(), stderr.String())
+		if output != "" {
+			diagInfo("graj", "wyjście oficjalnego launchera: %s", truncateForLog(output, 2000))
+		}
+		return output, err
+	}
+	// Build zainstalowany ≠ przygotowany: gdy play zgłosi „is not
+	// prepared yet”, sami uruchamiamy oficjalne prepare (pobiera pliki
+	// Minecrafta dla zalogowanego konta właściciela) i raz ponawiamy
+	// play. Użytkownik nie musi iść do sekcji Instalacja.
+	var rebuildFn rebuildMods
+	if buildMods {
+		rebuildFn = func() (string, error) {
+			// Po prepare build gry jest nowy — mody zbudowane przed
+			// prepare nie jest w niego wbudowany. Budujemy jeszcze raz.
+			diagInfo("graj", "po prepare: ponowna budowa modów biblioteki (native-build)")
+			diagSetOp("graj:native-build-po-prepare")
+			res := runHorizonCLI(req.cli, 20*time.Minute,
+				horizonCLIArgs("native-build", map[string]string{
+					"instance": inst.CLIArgName(), "version": req.version})...)
+			return res.Output, res.Err
 		}
 	}
-	args := playArgs(inst.CLIArgName(), req.version, req.account, req.server, req.joinCode, "")
-	diagInfo("graj", "etap 4/4: start gry: horizon-launcher %s", strings.Join(args, " "))
-	diagSetOp("graj:start-procesu")
-	playProcStarted := time.Now()
-	cmd := exec.Command(req.cli, args...)
-	stdout, stderr := configureCLICommand(cmd)
-	err := cmd.Start()
-	if err == nil && cmd.Process != nil {
-		diagInfo("graj", "proces oficjalnego launchera uruchomiony (pid=%d) po %s",
-			cmd.Process.Pid, time.Since(playProcStarted).Round(time.Millisecond))
-		err = cmd.Wait()
+	output, err, prepareErr, rebuildErr := playWithAutoPrepareAndRebuild(runPlay,
+		func(version string) (string, error) {
+			params := map[string]string{}
+			if version != "" {
+				params["version"] = version
+			}
+			diagInfo("graj", "build nieprzygotowany — automatyczne prepare wersji %s",
+				firstNonEmpty(version, "(wybrana)"))
+			diagSetOp("graj:prepare")
+			res := runHorizonCLI(req.cli, 30*time.Minute,
+				horizonCLIArgs("prepare", params)...)
+			if res.Err == nil {
+				diagInfo("graj", "prepare zakończone — ponawiam start gry")
+			}
+			return res.Output, res.Err
+		}, rebuildFn, req.version,
+		func(version string) {
+			a.postToUI(func(string, error) {
+				if a.settings.WhilePlaying == "minimize" {
+					proc(user32, "ShowWindow").Call(a.hwnd, 9) // SW_RESTORE
+				}
+				setText(a.gameStatus, "Status gry: przygotowuję grę…")
+				a.setStatus("Przygotowuję grę… pobieram pliki Minecrafta, to może chwilę potrwać.")
+			})
+		},
+		func() {
+			a.postToUI(func(string, error) {
+				setText(a.gameStatus, "Status gry: buduję mody biblioteki…")
+				a.setStatus("Gra przygotowana. Buduję włączone mody biblioteki… to może chwilę potrwać.")
+			})
+		})
+	if rebuildErr != nil {
+		// Mody nie zbudowały się w przygotowanym buildzie: nie gramy
+		// po cichu bez nich — pytamy jak przy pierwszym native-build.
+		diagError("graj", "native-build po prepare nieudane: %v wyjście: %s",
+			rebuildErr, truncateForLog(output, 2000))
+		if isNoInstanceError(output) {
+			a.playFailed("Gra nie wystartowała",
+				missingInstanceMessage(inst.CLIArgName(), cliInstances))
+			return
+		}
+		out := output
+		a.postToUI(func(string, error) {
+			if confirmBox(a.hwnd, "Mody biblioteki",
+				nativeBuildFailureMessage(out)+
+					"\n\nUruchomić grę mimo to, bez modów biblioteki?") {
+				guardGo("graj", func() { a.playWithoutLibraryMods(req, inst, cliInstances) },
+					func(err error) { a.playFailed("Gra nie wystartowała", err.Error()) })
+			} else {
+				a.gameRunning = false
+				a.updateBusyUI()
+				setText(a.gameStatus, "Status gry: nie uruchomiono.")
+				a.setStatus("Nie uruchomiono gry — mody biblioteki nie zostały zbudowane.")
+				if a.settings.WhilePlaying == "minimize" {
+					proc(user32, "ShowWindow").Call(a.hwnd, 9) // SW_RESTORE
+				}
+			}
+		})
+		return
 	}
-	diagTimed("graj:proces-launchera", playProcStarted, err)
-	output := combineCLIOutput(stdout.String(), stderr.String())
-	if output != "" {
-		diagInfo("graj", "wyjście oficjalnego launchera: %s", truncateForLog(output, 2000))
+	if prepareErr != nil {
+		diagError("graj", "prepare nieudane: %v wyjście: %s",
+			prepareErr, truncateForLog(output, 2000))
+		a.playFailed("Gra nie wystartowała", prepareFailureMessage(output))
+		return
 	}
 	if err != nil && isNoInstanceError(output) {
 		if len(cliInstances) == 0 {
@@ -377,53 +500,72 @@ func (a *launcherApp) launchGame(req playRequest, inst InstanceCandidate,
 			proc(user32, "ShowWindow").Call(a.hwnd, 9) // SW_RESTORE
 		}
 		if err != nil {
-			setText(a.gameStatus, "Status gry: oficjalny launcher zgłosił błąd.")
+			setText(a.gameStatus, "Status gry: błąd startu.")
 			a.setStatus("Nie udało się uruchomić gry.")
+			if isNotPreparedError(output) {
+				// Prepare przeszło, a play nadal zgłasza brak
+				// przygotowania — polski komunikat zamiast surowego dumpu.
+				messageBox(a.hwnd, prepareFailureMessage(output),
+					"Gra nie wystartowała", mbOK|mbIconWarning)
+				return
+			}
 			detail := output
 			if detail == "" {
 				detail = err.Error()
 			}
 			messageBox(a.hwnd,
 				"Oficjalny launcher nie uruchomił gry.\n\n"+detail+"\n\n"+
-					"Sprawdź: zalogowane konto Microsoft z Minecraft Java oraz przygotowaną wersję gry "+
-					"(Instalacja i aktualizacje → Przygotuj).",
+					"Sprawdź zalogowane konto Microsoft z Minecraft Java i kliknij GRAJ jeszcze raz.",
 				"Gra nie wystartowała", mbOK|mbIconWarning)
 			return
+		}
+		// Gra ruszyła — baner poprzedniej sesji jest nieaktualny.
+		a.prevCrash = false
+		if a.crashBanner {
+			a.setCrashBannerVisible(false)
 		}
 		a.settings.LastPlayed = time.Now().Format("2006-01-02 15:04")
 		a.settings.LastInstancePlayed = inst.DisplayName()
 		a.saveSettings()
 		setText(a.lastPlayed, "Ostatnie uruchomienie: "+a.settings.LastPlayed)
-		setText(a.gameStatus, "Status gry: uruchomiona przez oficjalny Horizon.")
-		a.setStatus("Gra uruchomiona. Miłej gry! Zoom: " + zoomMaxLabel(req.zoomMax) + " — przytrzymaj C i kręć kółkiem myszy.")
+		setText(a.gameStatus, "Status gry: uruchomiona.")
+		if req.zoomName != "" {
+			a.setStatus("Gra uruchomiona. Miłej gry!\nZoom: " + req.zoomName + " (C + kółko myszy).")
+		} else {
+			a.setStatus("Gra uruchomiona. Miłej gry!")
+		}
 	})
 }
 
-// playWithoutZoom wyłącza pominięty zoom (z kopią zapasową ustawień),
-// przebudowuje pozostałe mody oficjalnym CLI i dopiero wtedy gra.
-func (a *launcherApp) playWithoutZoom(req playRequest, inst InstanceCandidate,
+// playWithoutLibraryMods wyłącza włączone mody biblioteki (wybór
+// użytkownika po nieudanej budowie), przebudowuje instancję oficjalnym
+// CLI i dopiero wtedy gra.
+func (a *launcherApp) playWithoutLibraryMods(req playRequest, inst InstanceCandidate,
 	cliInstances []CLIInstance) {
-	diagWarn("graj", "kontynuacja bez wbudowanego zoomu (wyłączam go i przebudowuję mody)")
+	diagWarn("graj", "kontynuacja bez modów biblioteki (wyłączam je i przebudowuję)")
+	req.zoomName = ""
 	if inst.Path != "" {
-		if err := setModEnabled(inst.Path, builtinZoomModID, false); err != nil {
-			a.playFailed("Wbudowany zoom",
-				"Nie udało się wyłączyć pominiętego zoomu: "+err.Error())
-			return
+		for _, m := range enabledLibraryMods(inst.Path) {
+			if err := disableLibraryMod(inst.Path, m); err != nil {
+				a.playFailed("Mody biblioteki",
+					"Nie udało się wyłączyć moda "+m.Name+": "+err.Error())
+				return
+			}
 		}
 	}
 	build := runHorizonCLI(req.cli, 20*time.Minute,
-		horizonCLIArgs("native-build", map[string]string{"instance": inst.CLIArgName()})...)
+		horizonCLIArgs("native-build", map[string]string{
+			"instance": inst.CLIArgName(), "version": req.version})...)
 	if build.Err != nil {
 		if isNoInstanceError(build.Output) {
 			a.playFailed("Gra nie wystartowała",
 				missingInstanceMessage(inst.CLIArgName(), cliInstances))
 			return
 		}
-		a.playFailed("Gra nie wystartowała",
-			"Oficjalny launcher nie zbudował modów instancji.\n\n"+
-				zoomBuildFailureMessage(build.Output))
+		a.playFailed("Gra nie wystartowała", nativeBuildFailureMessage(build.Output))
 		return
 	}
+	req.instanceVersion = true
 	a.launchGame(req, inst, false, cliInstances)
 }
 
@@ -782,7 +924,9 @@ func (a *launcherApp) instanceAction(id int) {
 			})
 		} else {
 			messageBox(a.hwnd,
-				"Import .mrpack wymaga oficjalnego launchera Horizona (sekcja Instalacja).",
+				"Bez oficjalnego launchera Horizona .mrpack nie utworzy nowej instancji. "+
+					"Możliwą część paczki (osadzone mody, resourcepacki, configi) zainstalujesz "+
+					"do aktywnej instancji w sekcji „Mody i paczki” — tam też zobaczysz raport mod po modzie.",
 				"Import", mbOK|mbIconInformation)
 		}
 	}
@@ -879,7 +1023,10 @@ func (a *launcherApp) analyzePath(path string) {
 	setText(a.modFileEdit, path)
 	a.setStatus("Analizuję plik…")
 	a.runAsync("Analizuję plik (offline)…", func() (string, error) {
-		if strings.HasSuffix(strings.ToLower(path), ".zip") {
+		if strings.HasSuffix(strings.ToLower(path), ".zip") &&
+			!zipHasModpackMarkers(path) {
+			// Pojedynczy resource/shader/data pack — osobny przepływ.
+			// .zip z modami idzie do raportu modpacka mod po modzie.
 			if kind := detectPackKind(path); kind != "" {
 				return "pack:" + kind, nil
 			}
@@ -969,18 +1116,30 @@ func (a *launcherApp) installCurrentFile() {
 		}
 	}
 	if analysis.NeedsNativeConfirm {
+		name := analysis.Title
+		if analysis.Hmod != nil {
+			name = analysis.Hmod.Name
+		}
 		if !confirmBox(a.hwnd, "Mod natywny — wymagane potwierdzenie",
-			"„"+analysis.Hmod.Name+"” to mod NATYWNY (kod Rust kompilowany na Twoim komputerze, bez piaskownicy). Instaluj tylko od zaufanych autorów. Zainstalować?") {
+			"„"+name+"” zawiera mod NATYWNY (kod Rust kompilowany na Twoim komputerze, bez piaskownicy). Instaluj tylko od zaufanych autorów. Zainstalować?") {
 			return
 		}
 	}
-	if analysis.Kind == "mrpack" && a.cli != "" {
+	if analysis.Pack != nil && analysis.Pack.Downloadable > 0 && a.cli != "" {
 		if !confirmBox(a.hwnd, "Import modpacka",
-			"Modpack zaimportuje oficjalne CLI Horizona (konwersja + raport pokrycia; może pobierać pliki). Kontynuować?") {
+			"Paczka „"+analysis.Pack.Name+"”: "+analysis.Pack.SummaryLine()+
+				". Pozycje tylko z manifestu pobierze i skonwertuje oficjalne CLI Horizona (może wymagać internetu). Kontynuować?") {
+			return
+		}
+	} else if analysis.Pack != nil &&
+		(analysis.Pack.count("czesciowo") > 0 || analysis.Pack.count("wymaga_portu") > 0) {
+		if !confirmBox(a.hwnd, "Modpack zadziała częściowo",
+			"Paczka „"+analysis.Pack.Name+"”: "+analysis.Pack.SummaryLine()+
+				". Zainstalujemy to, co się da (dane/assety, resourcepacki, configi); kod Java modów wymagających portu nie zadziała. Kontynuować?") {
 			return
 		}
 	}
-	force := sendMessage(a.modForceCheck, bmGetCheck, 0, 0) == 1
+	force := isChecked(a.modForceCheck)
 	path, cli := a.currentFile, a.cli
 	a.runAsync("Instaluję… (konwersja raz, wynik w cache — gra nie traci FPS)",
 		func() (string, error) {
@@ -1175,73 +1334,93 @@ func (a *launcherApp) applyPresetByIndex(idx int) {
 	}
 }
 
-// installZoomAsync instaluje paczkę zoomu z wybranym ustawieniem
-// (domyślnie bez limitu) i buduje ją oficjalnym CLI w tle.
-func (a *launcherApp) installZoomAsync(inst InstanceCandidate) {
+// installInfiniteZoomAsync instaluje/włącza InfiniteZoom z Biblioteki
+// (tylko na wyraźne kliknięcie użytkownika — GRAJ zooma nie włącza),
+// zapisuje jego config i buduje mody oficjalnym CLI w tle.
+func (a *launcherApp) installInfiniteZoomAsync(inst InstanceCandidate) {
 	cli := a.cli
-	zoomMax := a.settings.ZoomMax
-	a.runAsync("Instaluję wbudowany zoom…", func() (string, error) {
-		if _, err := installBuiltinZoom(inst.Path, zoomMax); err != nil {
+	cfg := infiniteZoomConfig{
+		LimitEnabled: a.settings.InfiniteZoomMax > 0,
+		MaxZoom:      a.settings.InfiniteZoomMax,
+		CameraDolly:  !a.settings.InfiniteZoomNoCameraDolly,
+	}
+	baseVersion := a.settings.SelectedVersion
+	a.runAsync("Instaluję InfiniteZoom z Biblioteki…", func() (string, error) {
+		iz, _ := libraryModByID("infinitezoom")
+		conflict, err := installLibraryMod(inst.Path, iz)
+		if err != nil {
 			return "", err
 		}
+		if err := writeInfiniteZoomConfig(inst.Path, cfg); err != nil {
+			return "", err
+		}
+		msg := "InfiniteZoom zainstalowany i włączony (" + cfg.label() +
+			"). W grze przytrzymaj C i kręć kółkiem myszy."
+		if conflict != "" {
+			msg += " " + conflict
+		}
 		if cli == "" {
-			return "Zoom zainstalowany (" + zoomMaxLabel(zoomMax) + "). Zbuduje go oficjalny Horizon przy pierwszym uruchomieniu gry.", nil
+			return msg + " Zbuduje go oficjalny Horizon przy GRAJ.", nil
 		}
 		build := runHorizonCLI(cli, 20*time.Minute,
-			horizonCLIArgs("native-build", map[string]string{"instance": inst.CLIArgName()})...)
-		if build.Err != nil || isZoomLeftOut(build.Output) {
+			horizonCLIArgs("native-build", map[string]string{
+				"instance": inst.CLIArgName(), "version": baseVersion})...)
+		if build.Err != nil || modsLeftOut(build.Output) {
 			err := build.Err
 			if err == nil {
-				err = fmt.Errorf("zoom pominięty przez Horizona")
+				err = errModsLeftOut
 			}
-			return zoomBuildFailureMessage(build.Output), err
+			return nativeBuildFailureMessage(build.Output), err
 		}
-		if zoomMax == unlimitedZoomMax {
-			return "Zoom bez limitu gotowy: przytrzymaj C i kręć kółkiem — każde kręcenie przybliża bardziej.", nil
-		}
-		return "Wbudowany zoom gotowy (" + zoomMaxLabel(zoomMax) + "). W grze przytrzymaj C i kręć kółkiem myszy.", nil
+		return msg, nil
 	}, func(msg string, err error) {
 		a.refreshGameSettings()
+		a.modsDirty = true
 		if err != nil {
-			a.setStatus("Budowa wbudowanego zoomu nie powiodła się.")
-			messageBox(a.hwnd, msg+"\n\nGra uruchomi się normalnie przyciskiem GRAJ — "+
-				"jeśli Horizon znów pominie zoom, zapytam, czy grać bez niego.",
-				"Wbudowany zoom", mbOK|mbIconError)
+			a.setStatus("Budowa InfiniteZoom nie powiodła się.")
+			messageBox(a.hwnd, msg+"\n\nGra uruchomi się normalnie przyciskiem GRAJ.",
+				"InfiniteZoom", mbOK|mbIconError)
 			return
 		}
 		a.setStatus(msg)
 	})
 }
 
-// applyZoomSetting zapisuje wybór zooma (0 = bez limitu, domyślnie)
-// i aktualizuje paczkę w aktywnej instancji. Błędna wartość z pola
-// nie zmienia poprzedniego ustawienia.
+// applyZoomSetting zapisuje config InfiniteZoom (0 = bez limitu,
+// domyślnie) do config/infinitezoom-client.toml aktywnej instancji.
+// Nie instaluje ani nie włącza zooma — to robi osobny przycisk.
+// Błędna wartość z pola nie zmienia poprzedniego ustawienia.
 func (a *launcherApp) applyZoomSetting(value int) {
-	if !validZoomMax(value) {
+	if value != 0 && (value < 2 || value > 1_000_000_000) {
 		messageBox(a.hwnd, "Opcjonalny limit musi być liczbą od 2× w górę albo „bez limitu”.",
-			"Zoom", mbOK|mbIconWarning)
+			"InfiniteZoom", mbOK|mbIconWarning)
 		return
 	}
-	a.settings.ZoomMax = value
+	a.settings.InfiniteZoomMax = value
+	if a.zoomDollyCheck != 0 {
+		a.settings.InfiniteZoomNoCameraDolly = !isChecked(a.zoomDollyCheck)
+	}
 	a.saveSettings()
 	if a.zoomMaxEdit != 0 {
 		setText(a.zoomMaxEdit, zoomMaxEditText(value))
 	}
-	a.updateHomeStatus()
 	inst, ok := a.selectedInstance()
 	if !ok || inst.Path == "" {
-		a.setStatus("Zapisano zoom: " + zoomMaxLabel(value) +
-			". Paczka zaktualizuje się przy instalacji zooma albo uruchomieniu gry.")
-		a.refreshGameSettings()
+		a.setStatus("Zapisano config InfiniteZoom: " + zoomMaxLabel(value) +
+			". Do instancji trafi po jej wybraniu.")
 		return
 	}
-	if !a.confirmZoomTrust() {
-		a.setStatus("Zapisano zoom: " + zoomMaxLabel(value) +
-			". Paczka zaktualizuje się po zgodzie na kod natywny, najpóźniej przy GRAJ.")
-		a.refreshGameSettings()
+	cfg := infiniteZoomConfig{
+		LimitEnabled: value > 0, MaxZoom: value,
+		CameraDolly: !a.settings.InfiniteZoomNoCameraDolly,
+	}
+	if err := writeInfiniteZoomConfig(inst.Path, cfg); err != nil {
+		messageBox(a.hwnd, err.Error(), "InfiniteZoom", mbOK|mbIconError)
 		return
 	}
-	a.installZoomAsync(inst)
+	a.setStatus("Zapisano config InfiniteZoom: " + cfg.label() +
+		" (config/infinitezoom-client.toml). Sam zoom włączysz w Bibliotece modów.")
+	a.refreshGameSettings()
 }
 
 func (a *launcherApp) gameSettingsAction(id int) {
@@ -1295,7 +1474,7 @@ func (a *launcherApp) gameSettingsAction(id int) {
 	case idGameZoomApply:
 		value, err := parseZoomMax(getText(a.zoomMaxEdit))
 		if err != nil {
-			messageBox(a.hwnd, err.Error(), "Zoom", mbOK|mbIconWarning)
+			messageBox(a.hwnd, err.Error(), "InfiniteZoom", mbOK|mbIconWarning)
 			return
 		}
 		a.applyZoomSetting(value)
@@ -1308,14 +1487,14 @@ func (a *launcherApp) gameSettingsAction(id int) {
 		}
 	case idGameZoomInstall:
 		if !ok {
-			messageBox(a.hwnd, "Brak aktywnej instancji.", "Wbudowany zoom", mbOK|mbIconInformation)
+			messageBox(a.hwnd, "Brak aktywnej instancji.", "InfiniteZoom", mbOK|mbIconInformation)
 			return
 		}
-		if !a.confirmZoomTrust() {
-			a.setStatus("Nie wyrażono zgody na zbudowanie wbudowanego zoomu.")
+		if !a.confirmNativeCodeTrust() {
+			a.setStatus("Nie wyrażono zgody na zbudowanie InfiniteZoom.")
 			return
 		}
-		a.installZoomAsync(inst)
+		a.installInfiniteZoomAsync(inst)
 	case idGameRefresh:
 		a.refreshGameSettings()
 		a.setStatus("Odświeżono ustawienia gry.")
@@ -1704,7 +1883,7 @@ func (a *launcherApp) launcherSettingsAction(id int) {
 			a.settings.WhilePlaying = "stay"
 		}
 		a.settings.CheckUpdatesOnStart =
-			sendMessage(a.setCheckUpd, bmGetCheck, 0, 0) == 1
+			isChecked(a.setCheckUpd)
 		if idx := comboSel(a.setPresetCombo); idx >= 0 && idx < len(presets) {
 			a.settings.Preset = presets[idx].Key
 		}
@@ -1732,5 +1911,68 @@ func (a *launcherApp) launcherSettingsAction(id int) {
 		dir := horizonHomeDir(a.env, a.home)
 		_ = os.MkdirAll(dir, 0o755)
 		openPath(dir)
+	}
+}
+
+// libraryAction obsługuje przyciski sekcji „Biblioteka modów”.
+// Instalacja/włączenie wymaga jednorazowej zgody na kod natywny,
+// bo GRAJ kompiluje mody przez oficjalny Horizon. Lista jest
+// filtrowana (wyszukiwarka/kategoria) — a.libFiltered mapuje wiersz
+// listy na indeks katalogu.
+func (a *launcherApp) libraryAction(id int) {
+	inst, ok := a.selectedInstance()
+	if id == idLibRefresh {
+		a.refreshLibrary()
+		return
+	}
+	if !ok || inst.Path == "" {
+		messageBox(a.hwnd, "Najpierw wybierz instancję na Starcie.", "Biblioteka modów", mbOK|mbIconInformation)
+		return
+	}
+	m, found := a.selectedLibraryMod()
+	if !found {
+		messageBox(a.hwnd, "Zaznacz mod na liście.", "Biblioteka modów", mbOK|mbIconInformation)
+		return
+	}
+	// Szybkie włącz/wyłącz (przycisk i dwuklik na liście).
+	if id == idLibToggle && enabledModIDs(inst.Path)[m.ID] {
+		id = idLibDisable
+	} else if id == idLibToggle {
+		id = idLibInstall
+	}
+	switch id {
+	case idLibInstall:
+		if !a.confirmNativeCodeTrust() {
+			a.setStatus("Nie zainstalowano moda " + m.Name + " — brak zgody na kod natywny.")
+			return
+		}
+		a.runAsync("Instaluję mod "+m.Name+"…", func() (string, error) {
+			conflict, err := installLibraryMod(inst.Path, m)
+			if err != nil {
+				return "", err
+			}
+			msg := "Mod " + m.Name + " zainstalowany i włączony. Klawisz: " + m.Key + ". GRAJ zbuduje go razem z grą."
+			if conflict != "" {
+				msg += " " + conflict
+			}
+			return msg, nil
+		}, func(msg string, err error) {
+			if err != nil {
+				messageBox(a.hwnd, err.Error(), "Biblioteka modów", mbOK|mbIconError)
+				a.setStatus("Nie udało się zainstalować moda " + m.Name + ".")
+			} else {
+				a.setStatus(msg)
+			}
+			a.modsDirty = true
+			a.refreshLibrary()
+		})
+	case idLibDisable:
+		if err := disableLibraryMod(inst.Path, m); err != nil {
+			messageBox(a.hwnd, err.Error(), "Biblioteka modów", mbOK|mbIconError)
+			return
+		}
+		a.setStatus("Mod " + m.Name + " wyłączony.")
+		a.modsDirty = true
+		a.refreshLibrary()
 	}
 }

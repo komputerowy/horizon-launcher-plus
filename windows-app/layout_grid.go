@@ -32,6 +32,47 @@ const (
 	gridCardTitle = 36
 )
 
+// Geometria Startu: karta statusu mieści 4 linie bez przycinania,
+// a baner poprzedniej sesji zajmuje dokładnie prostokąt karty 3
+// (zastępuje ją w całości, nie nachodzi na jej kontrolki).
+// Stopka Startu i dół sidebara: pola na tyle wysokie, żeby teksty
+// 2-liniowe (stopka) i 3-4-liniowe (status sidebara) nie były
+// przycinane przy 1220x760 ani przy niższym oknie (min. ok. 1024x661
+// klienta). Wcześniej stopka h=36 i status h=44 ucinały ostatnią
+// linię na zrzucie Jakuba.
+const (
+	startFooterY      = 724 // karta 3 kończy się na 718
+	startFooterH      = 44  // 2 linie fontNormal + margines
+	sidebarStatusH    = 58  // 4 linie fontSmall
+	sidebarInfoH      = 34  // 2 linie fontSmall
+	sidebarBottomGap  = 8
+	sidebarBottomMarg = 14
+)
+
+const (
+	startStatusCardY  = 218
+	startStatusCardH  = 124
+	startStatusFieldY = 254
+	startStatusFieldH = 80 // 4 linie po ~17 px + margines
+	startCard2Y       = 350
+	startCard3Y       = 564
+	startCard3H       = 154
+)
+
+// startStatusFits sprawdza, czy pole statusu mieści się w karcie 1
+// i nie nachodzi na kartę 2.
+func startStatusFits() bool {
+	return startStatusFieldY >= startStatusCardY &&
+		startStatusFieldY+startStatusFieldH <= startStatusCardY+startStatusCardH &&
+		startStatusCardY+startStatusCardH <= startCard2Y &&
+		startStatusFieldH >= 4*17+8
+}
+
+// crashBannerRect to prostokąt banera = prostokąt karty 3.
+func crashBannerRect() (x, y, w, h int32) {
+	return contentX, startCard3Y, contentW, startCard3H
+}
+
 type layoutMetrics struct {
 	ClientW, ClientH int32
 	FontScale        float64
@@ -158,3 +199,22 @@ func gridColumns(count int) ([]int32, []int32) {
 	}
 	return xs, ws
 }
+
+// Geometria sekcji „Mody i paczki”: werdykt z licznikiem modpacka
+// (w całości/częściowo/wymaga portu/niepotrzebny) ma 2 linie w ciemnej
+// ramce, a raport mod po modzie jest wyższy niż dawniej i przewijany —
+// nic nie jest ucięte ani nie nachodzi na wyszukiwarkę i paczki poniżej.
+const (
+	modsFileY        = 232
+	modsVerdictY     = 280
+	modsVerdictH     = 36 // 2 linie: licznik + nazwa paczki
+	modsReportY      = 324
+	modsReportH      = 164
+	modsReportW      = 600
+	modsForceY       = 496
+	modsSearchLabelY = 530
+	modsSearchY      = 554
+	modsPacksRowY    = 602
+	modsPacksListY   = 646
+	modsPacksBottom  = 752 // przyciski data packów kończą się tutaj
+)

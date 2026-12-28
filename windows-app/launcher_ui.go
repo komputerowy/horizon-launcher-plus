@@ -60,26 +60,26 @@ func buildLauncherWindow(hwnd uintptr) {
 	for i, name := range sectionNames {
 		btn := createWindowEx(0, "BUTTON", name,
 			wsChild|wsVisible|wsTabStop|bsOwnerDraw,
-			12, int32(150+i*52), 184, 46, hwnd, uintptr(idNavBase+i))
+			12, int32(146+i*48), 184, 44, hwnd, uintptr(idNavBase+i))
 		setFont(btn, fontNav)
 		a.navBtns = append(a.navBtns, btn)
 		nextCtlKind = ctlKindNav
 		nextCtlID = idNavBase + i
-		a.trackAlways(btn, 12, int32(150+i*52), 184, 46)
+		a.trackAlways(btn, 12, int32(146+i*48), 184, 44)
 	}
 	nextCtlKind = ctlKindLabel
 	ver := createWindowEx(0, "STATIC",
-		"Silnik i logowanie:\noficjalny Horizon\n\nMody i konwersja:\ncache przy instalacji",
-		wsChild|wsVisible|ssOwnerDraw, 20, 692, 168, 76, hwnd, 0)
+		"Silnik: oficjalny Horizon\nMody: cache przy instalacji",
+		wsChild|wsVisible|ssOwnerDraw, 20, 692, 168, sidebarInfoH, hwnd, 0)
 	setFont(ver, fontSmall)
-	a.trackAlways(ver, 20, 692, 168, 76)
+	a.trackAlways(ver, 20, 692, 168, sidebarInfoH)
 	a.setColorRole(ver, colorRoleMuted)
 
 	nextCtlKind = ctlKindLabel
 	a.statusLabel = createWindowEx(0, "STATIC", "Gotowe.",
-		wsChild|wsVisible|ssOwnerDraw, 20, 778, 168, 48, hwnd, 0)
+		wsChild|wsVisible|ssOwnerDraw, 20, 778, 168, sidebarStatusH, hwnd, 0)
 	setFont(a.statusLabel, fontSmall)
-	a.trackAlways(a.statusLabel, 20, 778, 168, 48)
+	a.trackAlways(a.statusLabel, 20, 778, 168, sidebarStatusH)
 	a.setColorRole(a.statusLabel, colorRoleMuted)
 
 	buildStartSection(a)
@@ -117,6 +117,8 @@ func (a *launcherApp) ensureSection(section int) {
 		buildVersionsSection(a)
 	case secMods:
 		buildModsSection(a)
+	case secLibrary:
+		buildLibrarySection(a)
 	case secGameSettings:
 		buildGameSettingsSection(a)
 	case secServers:
@@ -139,6 +141,8 @@ func (a *launcherApp) ensureSection(section int) {
 		a.refreshAccountVersionControls()
 	case secMods:
 		a.renderModsAndPacks()
+	case secLibrary:
+		a.refreshLibrary()
 	case secGameSettings:
 		a.refreshPresetControls()
 		a.renderGameSettings()
@@ -165,9 +169,9 @@ func buildStartSection(a *launcherApp) {
 	a.startBadge = a.register(badge, s, contentX+contentW-132, 150, 132, 36)
 
 	// Karta 1: status.
-	a.group(s, "1. Status gotowości", contentX, 222, contentW, 112)
-	a.fieldFrame(s, contentX+24, 262, contentW-48, 56, false)
-	a.homeStatus = a.label(s, "", contentX+24, 262, contentW-48, 56, false)
+	a.group(s, "1. Status gotowości", contentX, startStatusCardY, contentW, startStatusCardH)
+	a.fieldFrame(s, contentX+24, startStatusFieldY, contentW-48, startStatusFieldH, false)
+	a.homeStatus = a.label(s, "", contentX+24, startStatusFieldY, contentW-48, startStatusFieldH, false)
 
 	// Karta 2: trzy równe kolumny i GRAJ na 2/3 szerokości.
 	a.group(s, "2. Wybór gry i konto", contentX, 350, contentW, 198)
@@ -186,32 +190,46 @@ func buildStartSection(a *launcherApp) {
 	a.refreshBtn = a.button(s, "Odśwież status", contentX+616, 502, 304, 32, idRefreshStatus)
 
 	// Karta 3: dwie równe półkarty zamiast zatłoczonej jednej.
-	a.group(s, "3. Widok i gra ze znajomymi", contentX, 564, 464, 154)
+	a.group(s, "3. Widok i gra ze znajomymi", contentX, startCard3Y, 464, startCard3H)
 	a.label(s, "Preset widoku", contentX+24, 604, 416, 20, true)
 	a.homePresetCombo = a.combo(s, contentX+24, 628, 280, idHomePresetCombo)
-	a.button(s, "Zastosuj", contentX+320, 628, 120, 40, idHomeApplyPreset)
+	a.button(s, "Zastosuj", contentX+320, 628, 120, 36, idHomeApplyPreset)
 	a.joinCodeEdit = a.edit(s, contentX+24, 676, 280, 36, false, false)
 	a.button(s, "Dołącz kodem", contentX+320, 676, 120, 36, idJoinCode)
 
-	a.group(s, "Konto", contentX+480, 564, 464, 154)
+	a.group(s, "Konto", contentX+480, startCard3Y, 464, startCard3H)
 	a.label(s, "Konto Microsoft", contentX+504, 604, 416, 20, true)
-	a.button(s, "Wybierz", contentX+504, 628, 200, 40, idAccountSelect)
-	a.button(s, "Odśwież", contentX+720, 628, 200, 40, idAccountRefresh)
+	a.button(s, "Wybierz", contentX+504, 628, 200, 36, idAccountSelect)
+	a.button(s, "Odśwież", contentX+720, 628, 200, 36, idAccountRefresh)
 	a.button(s, "Wyloguj", contentX+504, 676, 200, 36, idAccountSignOut)
 	a.button(s, "Oficjalny", contentX+720, 676, 200, 36, idOpenOfficial)
 
-	// Stopka: trzy równe kolumny.
-	a.gameStatus = a.label(s, "Status gry: nieuruchomiona z tego launchera.",
-		xs[0], 730, ws[0], 36, true)
-	a.homeZoomHint = a.label(s, "Zoom bez limitu: przytrzymaj C i kręć kółkiem.",
-		xs[1], 730, ws[1], 36, false)
+	// Stopka: trzy równe kolumny, wyższe pole i krótsze teksty,
+	// żeby 2 linie nie były przycinane przy niższym oknie.
+	a.gameStatus = a.label(s, "Status gry: nieuruchomiona.",
+		xs[0], startFooterY, ws[0], startFooterH, true)
+	a.homeZoomHint = a.label(s, "Zoom: dodaj InfiniteZoom z Biblioteki modów.",
+		xs[1], startFooterY, ws[1], startFooterH, false)
+	setFont(a.homeZoomHint, fontSmall)
+	a.ctls[len(a.ctls)-1].fontRole = fontRoleSmall
 	a.setColorRole(a.homeZoomHint, colorRoleMuted)
-	a.lastPlayed = a.label(s, "", xs[2], 730, ws[2], 36, false)
+	a.lastPlayed = a.label(s, "", xs[2], startFooterY, ws[2], startFooterH, false)
+	setFont(a.lastPlayed, fontSmall)
+	a.ctls[len(a.ctls)-1].fontRole = fontRoleSmall
 	a.setColorRole(a.lastPlayed, colorRoleMuted)
 
-	// Baner poprzedniej awarii zastępuje kartę 3 w tym samym miejscu.
+	// Baner poprzedniej awarii zastępuje kartę 3 w tym samym miejscu:
+	// wszystkie kontrolki karty 3 chowają się, gdy baner jest widoczny,
+	// więc nic nie nachodzi na siebie.
+	for i := range a.ctls {
+		c := &a.ctls[i]
+		if c.section == s && c.y >= startCard3Y && c.y < startCard3Y+startCard3H {
+			c.startCard3 = true
+		}
+	}
+	bx, by, bw, bh := crashBannerRect()
 	bannerCard := a.group(s, "Poprzednia sesja nie zamknęła się czysto",
-		contentX, 564, contentW, 154)
+		bx, by, bw, bh)
 	a.markCrashBanner(bannerCard, idCrashBannerCard)
 	a.crashBannerText = a.label(s, "", contentX+24, 608, 576, 96, false)
 	a.markCrashBanner(a.crashBannerText, idCrashBannerCard)
@@ -273,10 +291,11 @@ func buildInstallSection(a *launcherApp) {
 	a.button(s, "Przygotuj grę z mojej kopii Minecrafta", xs[0], 554, ws[0], 40, idPrepare)
 	a.button(s, "Pobierz z Mojanga i przygotuj (właściciel gry)", xs[1], 554, ws[1], 40, idPrepareDownload)
 	a.button(s, "Notatki do najnowszego wydania", xs[0], 606, ws[0], 40, idReleaseNotes)
-	a.label(s, "„Przygotuj” buduje zasoby Horizona z Twojej legalnej kopii Minecraft: Java Edition. "+
+	note := a.label(s, "„Przygotuj” buduje zasoby Horizona z Twojej legalnej kopii Minecraft: Java Edition. "+
 		"Pobieranie z Mojanga działa tylko dla zalogowanego konta, które posiada grę. "+
 		"Ten launcher nie zawiera plików ani assetów Mojanga.",
 		contentX, 658, contentW, 64, false)
+	a.setColorRole(note, colorRoleMuted)
 }
 
 func buildInstancesSection(a *launcherApp) {
@@ -296,9 +315,10 @@ func buildInstancesSection(a *launcherApp) {
 	a.button(s, "Otwórz folder", xs[1], 574, ws[1], 40, idInstOpenFolder)
 	a.button(s, "Eksportuj (zip)", xs[2], 574, ws[2], 40, idInstExport)
 	a.button(s, "Importuj…", xs[3], 574, ws[3], 40, idInstImport)
-	a.button(s, "Odśwież listę", xs[0], 626, ws[0], 40, idInstRefresh)
-	a.button(s, "Wybierz folder ręcznie…", xs[1], 626, ws[1], 40, idInstPickFolder)
-	a.button(s, "Usuń…", xs[3], 626, ws[3], 40, idInstDelete)
+	xs3i, ws3i := gridColumns(3)
+	a.button(s, "Odśwież listę", xs3i[0], 626, ws3i[0], 40, idInstRefresh)
+	a.button(s, "Wybierz folder ręcznie…", xs3i[1], 626, ws3i[1], 40, idInstPickFolder)
+	a.button(s, "Usuń…", xs3i[2], 626, ws3i[2], 40, idInstDelete)
 	a.label(s, "Usuwanie wymaga potwierdzenia. Oficjalny launcher przenosi instancję do kosza; "+
 		"tryb lokalny przenosi ją do kopii zapasowej. Eksport nie zawiera logów, sesji ani danych konta.",
 		contentX, 678, contentW, 64, false)
@@ -326,43 +346,46 @@ func buildVersionsSection(a *launcherApp) {
 func buildModsSection(a *launcherApp) {
 	s := secMods
 	a.title(s, "Mody i paczki")
-	a.label(s, "Przeciągnij .jar, .mrpack, .hmod albo .zip — raport zgodności zobaczysz przed instalacją.",
+	a.label(s, "Przeciągnij .jar, .mrpack, .hmod albo .zip z modami — raport mod po modzie zobaczysz przed instalacją.",
 		contentX, 206, contentW, 20, false)
-	a.modFileEdit = a.edit(s, contentX, 238, 728, 40, false, true)
-	a.button(s, "Wybierz plik…", contentX+744, 238, 200, 40, idModPickFile)
-	a.modVerdict = a.label(s, "Werdykt pojawi się po wyborze pliku.", contentX, 290, contentW, 22, true)
-	a.modReport = a.edit(s, contentX, 320, 600, 140, true, true)
-	a.label(s, "Zainstalowane mody aktywnej instancji", contentX+616, 320, 328, 20, true)
-	a.modsList = a.list(s, contentX+616, 348, 328, 84, idModsList)
-	a.button(s, "Włącz", contentX+616, 440, 104, 36, idModEnable)
-	a.button(s, "Wyłącz", contentX+728, 440, 104, 36, idModDisable)
-	a.button(s, "Odśwież", contentX+840, 440, 104, 36, idModsRefresh)
+	a.modFileEdit = a.edit(s, contentX, modsFileY, 728, 40, false, true)
+	a.button(s, "Wybierz plik…", contentX+744, modsFileY, 200, 40, idModPickFile)
+	// Werdykt/licznik modpacka w ciemnej ramce, 2 linie — nie ucina się.
+	a.fieldFrame(s, contentX+12, modsVerdictY, contentW-24, modsVerdictH, false)
+	a.modVerdict = a.label(s, "Werdykt pojawi się po wyborze pliku. Dla modpacka: ile w całości, częściowo, wymaga portu i niepotrzebnych.",
+		contentX+12, modsVerdictY, contentW-24, modsVerdictH, true)
+	a.modReport = a.edit(s, contentX, modsReportY, modsReportW, modsReportH, true, true)
+	a.label(s, "Zainstalowane mody aktywnej instancji", contentX+616, modsReportY, 328, 20, true)
+	a.modsList = a.list(s, contentX+616, modsReportY+24, 328, 84, idModsList)
+	a.button(s, "Włącz", contentX+616, modsReportY+116, 104, 36, idModEnable)
+	a.button(s, "Wyłącz", contentX+728, modsReportY+116, 104, 36, idModDisable)
+	a.button(s, "Odśwież", contentX+840, modsReportY+116, 104, 36, idModsRefresh)
 	a.modForceCheck = a.check(s, "Mimo to wyciągnij dane (mody „niepotrzebne”)",
-		contentX, 476, 600, idModForce)
-	a.button(s, "Zainstaluj", contentX+616, 476, 328, 40, idModInstall)
+		contentX, modsForceY, 600, idModForce)
+	a.button(s, "Zainstaluj", contentX+616, modsForceY-12, 328, 40, idModInstall)
 
 	a.label(s, "Szukaj w rejestrze Horizona / Modrinth (nazwa lub id projektu)",
-		contentX, 528, 464, 20, true)
-	a.modSearchEdit = a.edit(s, contentX, 552, 432, 40, false, false)
-	a.button(s, "Szukaj", contentX+448, 552, 128, 40, idModSearch)
-	a.button(s, "Zainstaluj projekt", contentX+592, 552, 160, 40, idModInstallProj)
-	a.button(s, "Aktualizacje modów", contentX+768, 552, 176, 40, idModsUpdateCheck)
+		contentX, modsSearchLabelY, 464, 20, true)
+	a.modSearchEdit = a.edit(s, contentX, modsSearchY, 432, 40, false, false)
+	a.button(s, "Szukaj", contentX+448, modsSearchY, 128, 40, idModSearch)
+	a.button(s, "Zainstaluj projekt", contentX+592, modsSearchY, 160, 40, idModInstallProj)
+	a.button(s, "Aktualizacje modów", contentX+768, modsSearchY, 176, 40, idModsUpdateCheck)
 
-	a.label(s, "Paczki", contentX, 604, 120, 20, true)
-	a.packKindCombo = a.combo(s, contentX+136, 604, 200, idPackKindCombo)
+	a.label(s, "Paczki", contentX, modsPacksRowY, 120, 20, true)
+	a.packKindCombo = a.combo(s, contentX+136, modsPacksRowY, 200, idPackKindCombo)
 	fillCombo(a.packKindCombo, []string{"Resource packi", "Shader packi"}, 0)
-	a.button(s, "Aktualizuj mody", contentX+352, 604, 144, 36, idModsUpdate)
-	a.button(s, "Odśwież paczki", contentX+512, 604, 144, 36, idPacksRefresh)
-	a.label(s, "Data packi świata", contentX+672, 604, 272, 20, true)
-	a.packsList = a.list(s, contentX, 652, 360, 76, idPacksList)
-	a.button(s, "Dodaj paczkę…", contentX+376, 652, 136, 36, idPackAdd)
-	a.button(s, "Włącz paczkę", contentX+528, 652, 128, 36, idPackOn)
-	a.button(s, "Wyłącz paczkę", contentX+376, 692, 136, 36, idPackOff)
-	a.button(s, "Usuń paczkę", contentX+528, 692, 128, 36, idPackRemove)
-	a.worldCombo = a.combo(s, contentX+672, 632, 272, idWorldCombo)
-	a.datapacksList = a.list(s, contentX+672, 676, 272, 52, idDatapacksList)
-	a.button(s, "Dodaj data pack…", contentX+672, 736, 132, 32, idDatapackAdd)
-	a.button(s, "Usuń data pack", contentX+812, 736, 132, 32, idDatapackRemove)
+	a.button(s, "Aktualizuj mody", contentX+352, modsPacksRowY, 144, 36, idModsUpdate)
+	a.button(s, "Odśwież paczki", contentX+512, modsPacksRowY, 144, 36, idPacksRefresh)
+	a.label(s, "Data packi świata", contentX+672, modsPacksRowY, 272, 20, true)
+	a.packsList = a.list(s, contentX, modsPacksListY, 360, 72, idPacksList)
+	a.button(s, "Dodaj paczkę…", contentX+376, modsPacksListY, 136, 34, idPackAdd)
+	a.button(s, "Włącz paczkę", contentX+528, modsPacksListY, 128, 34, idPackOn)
+	a.button(s, "Wyłącz paczkę", contentX+376, modsPacksListY+38, 136, 34, idPackOff)
+	a.button(s, "Usuń paczkę", contentX+528, modsPacksListY+38, 128, 34, idPackRemove)
+	a.worldCombo = a.combo(s, contentX+672, modsPacksRowY+28, 272, idWorldCombo)
+	a.datapacksList = a.list(s, contentX+672, modsPacksListY+26, 272, 40, idDatapacksList)
+	a.button(s, "Dodaj data pack…", contentX+672, modsPacksBottom-34, 132, 34, idDatapackAdd)
+	a.button(s, "Usuń data pack", contentX+812, modsPacksBottom-34, 132, 34, idDatapackRemove)
 }
 
 func buildGameSettingsSection(a *launcherApp) {
@@ -372,42 +395,47 @@ func buildGameSettingsSection(a *launcherApp) {
 	a.label(s, "Preset widoku", contentX, 238, 464, 20, true)
 	a.gamePresetCombo = a.combo(s, contentX, 262, 464, idGamePresetCombo)
 	a.button(s, "Zastosuj preset", contentX+480, 262, 224, 40, idGameApplyPreset)
-	a.gamePresetDesc = a.label(s, "", contentX+720, 238, 224, 64, false)
+	a.gamePresetDesc = a.label(s, "", contentX+720, 238, 224, 68, false)
 
-	a.group(s, "Własne ustawienia", contentX, 314, contentW, 116)
-	a.label(s, "Render distance (chunki 2–64)", contentX+24, 354, 280, 20, false)
-	a.renderEdit = a.edit(s, contentX+24, 378, 160, 40, false, false)
-	a.label(s, "Daleki teren LOD", contentX+336, 354, 224, 20, false)
-	a.lodCombo = a.combo(s, contentX+336, 378, 224, idLODCombo)
+	a.group(s, "Własne ustawienia", contentX, 310, contentW, 108)
+	a.label(s, "Render distance (chunki 2–64)", contentX+24, 346, 280, 20, false)
+	a.renderEdit = a.edit(s, contentX+24, 370, 160, 40, false, false)
+	a.label(s, "Daleki teren LOD", contentX+336, 346, 224, 20, false)
+	a.lodCombo = a.combo(s, contentX+336, 370, 224, idLODCombo)
 	fillCombo(a.lodCombo, []string{"0", "64", "128", "256", "512", "1024"}, 3)
-	a.button(s, "Zastosuj własne", contentX+696, 378, 224, 40, idGameApplyCustom)
+	a.button(s, "Zastosuj własne", contentX+696, 370, 224, 40, idGameApplyCustom)
 
-	a.group(s, "Zoom bez limitu (C + kółko myszy)", contentX, 442, contentW, 154)
-	a.zoomStatus = a.label(s, "Zoom bez limitu: przytrzymaj C i kręć kółkiem — każde kręcenie przybliża bardziej. "+
-		"Instaluje się sam przy uruchomieniu gry.",
-		contentX+24, 482, contentW-48, 36, false)
-	a.label(s, "Opcjonalny limit (×)", contentX+24, 526, 200, 20, true)
-	a.zoomMaxEdit = a.edit(s, contentX+240, 522, 144, 40, false, false)
-	setText(a.zoomMaxEdit, zoomMaxEditText(a.settings.ZoomMax))
-	a.button(s, "Zastosuj zoom", contentX+400, 522, 200, 40, idGameZoomApply)
-	a.button(s, "Zainstaluj / włącz zoom", contentX+616, 522, 304, 40, idGameZoomInstall)
+	a.group(s, "Zoom — InfiniteZoom z Biblioteki modów (C + kółko myszy)", contentX, 426, contentW, 216)
+	a.zoomStatus = a.label(s, "Zoom dodasz w sekcji „Biblioteka modów”: InfiniteZoom. "+
+		"Przytrzymaj C i kręć kółkiem, bez limitu. "+
+		"Poniżej tylko jego config: config/infinitezoom-client.toml.",
+		contentX+24, 466, contentW-48, 36, false)
+	a.label(s, "Limit InfiniteZoom (×, puste = bez limitu)", contentX+24, 510, 320, 20, true)
+	a.zoomMaxEdit = a.edit(s, contentX+360, 506, 120, 40, false, false)
+	setText(a.zoomMaxEdit, zoomMaxEditText(a.settings.InfiniteZoomMax))
+	a.button(s, "Zastosuj config", contentX+496, 506, 200, 40, idGameZoomApply)
+	a.button(s, "Zainstaluj / włącz InfiniteZoom", contentX+712, 506, 208, 40, idGameZoomInstall)
 	presetX := int32(contentX + 24)
 	for i, preset := range zoomMaxPresets {
 		w := int32(112)
-		if preset == unlimitedZoomMax {
+		if preset == 0 {
 			w = 160
 		}
-		a.button(s, zoomMaxPresetLabel(preset), presetX, 570, w, 36, idGameZoomPreset0+i)
+		a.button(s, zoomMaxPresetLabel(preset), presetX, 554, w, 36, idGameZoomPreset0+i)
 		presetX += w + 12
 	}
+	a.zoomDollyCheck = a.check(s, "Dosuwanie kamery ponad 1000× (bez ściany)", contentX+24, 602, 520, idGameZoomDolly)
+	setCheckState(a.zoomDollyCheck, !a.settings.InfiniteZoomNoCameraDolly)
+	a.label(s, "Ten sam config w grze: Opcje > Mody > InfiniteZoom > Config.",
+		contentX+560, 604, 360, 36, false)
 
-	a.label(s, "Kopie zapasowe konfiguracji aktywnej instancji", contentX, 608, 544, 20, true)
-	a.backupsList = a.list(s, contentX, 632, 544, 76, idBackupsList)
-	a.button(s, "Przywróć wybraną kopię", contentX+560, 632, 384, 36, idBackupRestore)
-	a.button(s, "Odśwież ustawienia", contentX+560, 676, 384, 36, idGameRefresh)
+	a.label(s, "Kopie zapasowe konfiguracji aktywnej instancji", contentX, 650, 544, 20, true)
+	a.backupsList = a.list(s, contentX, 674, 544, 52, idBackupsList)
+	a.button(s, "Przywróć wybraną kopię", contentX+560, 674, 384, 36, idBackupRestore)
+	a.button(s, "Odśwież ustawienia", contentX+560, 714, 384, 36, idGameRefresh)
 	a.label(s, "Przed każdą zmianą zapisuję kopię options.txt i horizon-graphics.txt. "+
 		"Przywracanie też najpierw kopiuje bieżące ustawienia, więc jest odwracalne.",
-		contentX, 720, contentW, 40, false)
+		contentX, 732, 544, 36, false)
 }
 
 func buildServersSection(a *launcherApp) {
@@ -436,7 +464,7 @@ func buildServersSection(a *launcherApp) {
 	a.button(s, "Stop", contentX+612, 530, 92, 36, idHostedStop)
 	a.button(s, "Status", contentX+720, 530, 92, 36, idHostedStatus)
 	a.button(s, "Logi", contentX+828, 530, 92, 36, idHostedLogs)
-	a.button(s, "Zapomnij serwer…", contentX+504, 578, 416, 32, idHostedForget)
+	a.button(s, "Zapomnij serwer…", contentX+504, 574, 416, 36, idHostedForget)
 
 	a.srvInfo = a.edit(s, contentX, 630, contentW, 124, true, true)
 	setText(a.srvInfo, crlf("Uwaga: pełny panel serwerów (gracze, TPS/RAM, konsola, backupy, "+
@@ -463,8 +491,10 @@ func buildLogsSection(a *launcherApp) {
 	a.button(s, "Informacje o systemie", xs[2], 342, ws[2], 40, idSystemInfo)
 	a.button(s, "Wyczyść logi", xs[3], 342, ws[3], 40, idLogClear)
 	a.logEdit = a.edit(s, contentX, 394, contentW, 360, true, true)
+	setFont(a.logEdit, fontMono) // monospace: linie logu nie nachodzą na siebie
+	a.ctls[len(a.ctls)-1].fontRole = fontRoleMono
 	setText(a.logEdit, crlf("Log tego launchera zapisuje każdy etap: start, odświeżanie, "+
-		"polecenia oficjalnego Horizona, instalację zoomu i GRAJ krok po kroku.\n\n"+
+		"polecenia oficjalnego Horizona, mody biblioteki i GRAJ krok po kroku.\n\n"+
 		"Po błędzie kliknij „Zapisz raport do wysłania” i wyślij powstały plik .txt — "+
 		"albo „Kopiuj raport diagnostyczny” i wklej go w czacie. "+
 		"Raport nie zawiera tokenów, haseł ani kodów logowania. Logi nie są nigdzie wysyłane automatycznie."))
@@ -481,16 +511,16 @@ func buildLauncherSettingsSection(a *launcherApp) {
 		contentX+24, 278, 680, 20, true)
 	a.setCLIEdit = a.edit(s, contentX+24, 302, 680, 40, false, false)
 	a.button(s, "Wybierz plik…", contentX+720, 302, 200, 40, idSetPickCLI)
-	a.label(s, "Zachowanie okna podczas gry", contentX+24, 354, 304, 20, true)
-	a.setWhileCombo = a.combo(s, contentX+344, 354, 304, idSetWhileCombo)
+	a.label(s, "Zachowanie okna podczas gry", contentX+24, 348, 304, 20, true)
+	a.setWhileCombo = a.combo(s, contentX+344, 348, 304, idSetWhileCombo)
 	fillCombo(a.setWhileCombo, []string{"Zostaje otwarte", "Minimalizuje się"}, 0)
-	a.label(s, "Domyślny preset widoku", contentX+24, 402, 304, 20, true)
-	a.setPresetCombo = a.combo(s, contentX+344, 402, 304, idSetPresetCombo)
+	a.label(s, "Domyślny preset widoku", contentX+24, 394, 304, 20, true)
+	a.setPresetCombo = a.combo(s, contentX+344, 394, 304, idSetPresetCombo)
 	a.setCheckUpd = a.check(s, "Sprawdzaj aktualizacje Horizona przy starcie",
-		contentX+24, 428, 464, idSetCheckUpd)
-	a.button(s, "Zapisz ustawienia", contentX+24, 476, 288, 32, idSetSave)
-	a.button(s, "Folder danych tego launchera", contentX+328, 476, 288, 32, idSetOpenData)
-	a.button(s, "Folder danych Horizona", contentX+632, 476, 288, 32, idSetOpenHorizon)
+		contentX+24, 440, 464, idSetCheckUpd)
+	a.button(s, "Zapisz ustawienia", contentX+24, 474, 288, 36, idSetSave)
+	a.button(s, "Folder danych tego launchera", contentX+328, 474, 288, 36, idSetOpenData)
+	a.button(s, "Folder danych Horizona", contentX+632, 474, 288, 36, idSetOpenHorizon)
 
 	a.group(s, "Personalizacja wyglądu", contentX, 528, contentW, 154)
 	columns := []struct {
@@ -517,6 +547,7 @@ func buildLauncherSettingsSection(a *launcherApp) {
 	a.setColorRole(note, colorRoleMuted)
 
 	a.aboutEdit = a.edit(s, contentX, 694, contentW, 60, true, true)
+	removeVScroll(a.aboutEdit) // tekst mieści się w polu; jasny scrollbar psuł czysty wygląd
 	setText(a.aboutEdit, crlf(fmt.Sprintf(
 		"%s %s — pełny polski launcher na bazie Horizon Launcher. "+
 			"Silnik gry, logowanie Microsoft, weryfikację własności Minecraft: Java Edition, "+
@@ -867,7 +898,7 @@ func (a *launcherApp) requestScan() {
 	}
 	guardGo("skan-instancji", func() {
 		scanStarted := time.Now()
-		scan := scanInstance(inst, a.settings.ZoomMax)
+		scan := scanInstance(inst)
 		diagTimed("skan-instancji", scanStarted, nil)
 		a.postToUI(func(string, error) {
 			if a.scanCache == nil {
@@ -974,13 +1005,7 @@ func (a *launcherApp) refreshSettingsControls() {
 	if a.setWhileCombo != 0 {
 		sendMessage(a.setWhileCombo, cbSetCurSel, uintptr(whileSel), 0)
 	}
-	check := uintptr(0)
-	if a.settings.CheckUpdatesOnStart {
-		check = 1
-	}
-	if a.setCheckUpd != 0 {
-		sendMessage(a.setCheckUpd, bmSetCheck, check, 0)
-	}
+	setCheckState(a.setCheckUpd, a.settings.CheckUpdatesOnStart)
 	if a.settings.LastPlayed != "" {
 		setText(a.lastPlayed, "Ostatnie uruchomienie: "+a.settings.LastPlayed)
 	}
@@ -1010,7 +1035,6 @@ func (a *launcherApp) updateHomeStatus() {
 		Loading:      a.loading,
 		Version:      a.settings.SelectedVersion,
 		AccountKnown: a.accountKnown,
-		ZoomMax:      a.settings.ZoomMax,
 	}
 	if inst, ok := a.selectedInstance(); ok {
 		data.InstanceName = inst.DisplayName()
@@ -1027,17 +1051,28 @@ func (a *launcherApp) updateHomeStatus() {
 	if scan, ok := a.cachedScan(); ok {
 		data.ScanKnown = true
 		data.Render, data.LOD, data.Mods = scan.Render, scan.LOD, len(scan.Mods)
+		data.ZoomText = scan.ZoomText
 		if a.zoomStatus != 0 && scan.ZoomText != "" {
 			setText(a.zoomStatus, scan.ZoomText)
 		}
 	}
 	setText(a.homeStatus, crlf(formatHomeStatus(data)))
 	if a.homeZoomHint != 0 {
-		if a.settings.ZoomMax == unlimitedZoomMax {
-			setText(a.homeZoomHint, "Zoom bez limitu: przytrzymaj C i kręć kółkiem — każde kręcenie przybliża bardziej.")
+		// Prawdziwy stan zooma z biblioteki (skan instancji);
+		// launcher sam żadnego zooma nie włącza.
+		if scan, ok := a.cachedScan(); ok && scan.ZoomText != "" {
+			setText(a.homeZoomHint, scan.ZoomText)
 		} else {
-			setText(a.homeZoomHint, "Zoom: przytrzymaj C i kręć kółkiem ("+zoomMaxLabel(a.settings.ZoomMax)+").")
+			setText(a.homeZoomHint, "Zoom: dodaj InfiniteZoom z Biblioteki modów (C + kółko).")
 		}
+	}
+
+	// Nieaktualny baner (np. „brak instancji/konta”, gdy instancja
+	// i konto już są) znika po odświeżeniu statusu.
+	if a.crashBanner && crashBannerStale(a.prevCause.Kind, a.cli != "",
+		data.InstanceName != "", data.AccountName != "") {
+		a.prevCrash = false
+		a.setCrashBannerVisible(false)
 	}
 
 	var diag strings.Builder
@@ -1236,4 +1271,147 @@ func (a *launcherApp) renderGameSettings() {
 	} else {
 		fillList(a.backupsList, a.backups)
 	}
+}
+
+// ---------- Biblioteka modów ----------
+
+func buildLibrarySection(a *launcherApp) {
+	s := secLibrary
+	a.title(s, "Biblioteka modów")
+	a.label(s, fmt.Sprintf("%d przetłumaczone mody wbudowane w launcher — jeden klik instaluje i włącza mod w wybranej instancji. "+
+		"GRAJ buduje włączone mody razem z grą; konflikty grup launcher rozwiązuje sam.", len(libraryCatalog)),
+		contentX, 206, contentW, 36, false)
+	a.group(s, "Mody biblioteki", contentX, 250, 560, 462)
+	a.label(s, "Szukaj", contentX+24, 282, 64, 20, true)
+	a.libSearchEdit = a.edit(s, contentX+88, 276, 224, 36, false, false)
+	a.label(s, "Kategoria", contentX+328, 282, 88, 20, true)
+	a.libCategoryCombo = a.combo(s, contentX+416, 276, 120, idLibCategoryCombo)
+	cats := append([]string{"Wszystkie"}, libraryCategories()...)
+	fillCombo(a.libCategoryCombo, cats, 0)
+	a.libList = a.list(s, contentX+24, 326, 512, 362, idLibList)
+	a.group(s, "Szczegóły", contentX+576, 250, 368, 462)
+	a.libDetail = a.edit(s, contentX+600, 278, 320, 300, true, true)
+	a.button(s, "Zainstaluj i włącz", contentX+600, 598, 320, 40, idLibInstall)
+	a.button(s, "Włącz / wyłącz", contentX+600, 646, 152, 40, idLibToggle)
+	a.button(s, "Odśwież", contentX+768, 646, 152, 40, idLibRefresh)
+	a.libStatus = a.label(s, "", contentX, 724, contentW, 40, false)
+	a.setColorRole(a.libStatus, colorRoleMuted)
+}
+
+// selectedLibraryMod: mod zaznaczony na filtrowanej liście.
+func (a *launcherApp) selectedLibraryMod() (LibraryMod, bool) {
+	idx := listSel(a.libList)
+	if idx < 0 || idx >= len(a.libFiltered) {
+		return LibraryMod{}, false
+	}
+	return libraryCatalog[a.libFiltered[idx]], true
+}
+
+// refreshLibrary odświeża filtrowaną listę i szczegóły z aktywnej
+// instancji. Zachowuje zaznaczony mod; licznik pokazuje łącznie /
+// włączone / pokazane po filtrze.
+func (a *launcherApp) refreshLibrary() {
+	if a.libList == 0 {
+		return
+	}
+	prevID := ""
+	if m, ok := a.selectedLibraryMod(); ok {
+		prevID = m.ID
+	}
+	category := "Wszystkie"
+	if a.libCategoryCombo != 0 {
+		cats := append([]string{"Wszystkie"}, libraryCategories()...)
+		if idx := comboSel(a.libCategoryCombo); idx >= 0 && idx < len(cats) {
+			category = cats[idx]
+		}
+	}
+	query := ""
+	if a.libSearchEdit != 0 {
+		query = getText(a.libSearchEdit)
+	}
+	a.libFiltered = filterLibraryMods(category, query)
+	inst, ok := a.selectedInstance()
+	hasInst := ok && inst.Path != ""
+	statuses := map[int]LibraryModStatus{}
+	enabledCount := 0
+	if hasInst {
+		enabledCount = libraryEnabledCount(inst.Path)
+		idx := scanLibraryInstance(inst.Path)
+		for _, catIdx := range a.libFiltered {
+			statuses[catIdx] = idx.status(inst.Path, libraryCatalog[catIdx])
+		}
+	}
+	items := make([]string, 0, len(a.libFiltered))
+	sel := 0
+	for row, catIdx := range a.libFiltered {
+		m := libraryCatalog[catIdx]
+		if m.ID == prevID {
+			sel = row
+		}
+		if hasInst {
+			st := statuses[catIdx]
+			mark := "○"
+			if st.Enabled {
+				mark = "●"
+			}
+			items = append(items, mark+" "+m.Name+" — "+st.Label())
+		} else {
+			items = append(items, "○ "+m.Name+" ("+m.Category+")")
+		}
+	}
+	if len(items) == 0 {
+		items = []string{"(brak modów dla tego filtra)"}
+	}
+	fillList(a.libList, items)
+	sendMessage(a.libList, lbSetCurSel, uintptr(sel), 0)
+	if hasInst {
+		setText(a.libStatus, fmt.Sprintf(
+			"Modów w bibliotece: %d, włączonych: %d, pokazano: %d. Instancja: %s. "+
+				"● = włączony; dwuklik na liście włącza/wyłącza. Konflikty grup launcher rozwiązuje sam.",
+			len(libraryCatalog), enabledCount, len(a.libFiltered), inst.DisplayName()))
+	} else {
+		setText(a.libStatus, fmt.Sprintf(
+			"Modów w bibliotece: %d, pokazano: %d. Wybierz instancję na Starcie, żeby instalować mody.",
+			len(libraryCatalog), len(a.libFiltered)))
+	}
+	a.renderLibraryDetail()
+}
+
+func (a *launcherApp) renderLibraryDetail() {
+	if a.libDetail == 0 {
+		return
+	}
+	m, ok := a.selectedLibraryMod()
+	if !ok {
+		setText(a.libDetail, crlf("Brak moda dla tego filtra.\n\nZmień wyszukiwarkę albo kategorię."))
+		return
+	}
+	status := "niezainstalowany"
+	if inst, has := a.selectedInstance(); has && inst.Path != "" {
+		status = libraryModStatus(inst.Path, m).Label()
+	}
+	text := m.Name + "\n\n" + m.Description +
+		"\n\nKategoria: " + m.Category +
+		"\nKlawisz: " + m.Key +
+		"\nWersja: " + m.Version +
+		"\nStatus: " + status
+	if m.HudSlot != "" {
+		text += "\nSlot HUD: " + m.HudSlot
+	}
+	if m.Config != "" {
+		text += "\nConfig: " + m.Config
+	}
+	if m.Conflict != "" {
+		var others []string
+		for _, other := range libraryCatalog {
+			if other.ID != m.ID && other.Conflict == m.Conflict {
+				others = append(others, other.Name)
+			}
+		}
+		text += "\n\nKonflikt: naraz działa tylko jeden z grupy: " +
+			m.Name + ", " + strings.Join(others, ", ") +
+			". Launcher sam wyłączy pozostałe."
+	}
+	text += "\n\nConfig w grze: Opcje > Mody > " + m.Name + " > Config (jeśli mod ma opcje)."
+	setText(a.libDetail, crlf(text))
 }

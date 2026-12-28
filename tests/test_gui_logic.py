@@ -173,7 +173,8 @@ class InstallFlowTest(unittest.TestCase):
     def _mrpack(self):
         index = {"formatVersion": 1, "game": "minecraft", "versionId": "1.0",
                  "name": "Pack", "dependencies": {"minecraft": "26.3"},
-                 "files": []}
+                 "files": [{"path": "mods/jakis-mod-1.0.jar", "hashes": {},
+                            "downloads": ["https://example.invalid/m.jar"]}]}
         return make_zip(self.dir / "pack.mrpack",
                         {"modrinth.index.json": json.dumps(index)})
 
@@ -228,7 +229,7 @@ class PresetGuiTest(unittest.TestCase):
                          ["wydajnosc", "zbalansowany", "daleki-widok",
                           "maksymalny"])
         self.assertIn("LOD) 256", choices[1]["opis_pelny"])
-        self.assertIn("wbudowany zoom bez limitu", choices[1]["opis_pelny"])
+        self.assertNotIn("wbudowany zoom", choices[1]["opis_pelny"])
         with tempfile.TemporaryDirectory() as td:
             inst = make_instance(Path(td))
             (inst / "horizon-graphics.txt").write_text(

@@ -29,6 +29,13 @@ if command -v python3 >/dev/null 2>&1; then
   python3 -m unittest discover -s tests
 fi
 
+# Zasoby (ikona + VERSIONINFO) regenerujemy, gdy jest Pillow — tak samo
+# jak workflow na Windows. Bez Pillow zostaje .syso z repozytorium.
+if command -v python3 >/dev/null 2>&1 && python3 -c "import PIL" >/dev/null 2>&1; then
+  echo "Generuję zasoby (ikona + VERSIONINFO)..."
+  (cd windows-app && python3 tools/make_resources.py)
+fi
+
 mkdir -p dist
 echo "Buduję dist/horizon-launcher-plus.exe (GOOS=windows GOARCH=amd64)..."
 (cd windows-app && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$GO" build \

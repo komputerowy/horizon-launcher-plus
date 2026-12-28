@@ -170,3 +170,16 @@ func classifyCrashCause(text string) crashCause {
 		}
 	}
 }
+
+// crashBannerStale mówi, czy przyczyna z poprzedniej sesji jest już
+// nieaktualna wobec bieżącego statusu (instancja/konto/Horizon są).
+// Taki baner ma zniknąć po odświeżeniu, a nie straszyć na Starcie.
+func crashBannerStale(kind string, cliFound, hasInstance, hasAccount bool) bool {
+	switch kind {
+	case "brak-instancji-konta":
+		return hasInstance && hasAccount
+	case "brak-horizona", "ui-odswiezanie-brak-horizona":
+		return cliFound && hasInstance && hasAccount
+	}
+	return false
+}

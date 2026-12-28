@@ -15,7 +15,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -46,28 +45,30 @@ type CachedInstance struct {
 }
 
 type LauncherSettings struct {
-	SelectedInstancePath string           `json:"selected_instance_path"`
-	SelectedInstanceName string           `json:"selected_instance_name"`
-	SelectedInstanceCLI  string           `json:"selected_instance_cli,omitempty"`
-	SelectedVersion      string           `json:"selected_version"`
-	SelectedAccount      string           `json:"selected_account"`
-	Preset               string           `json:"preset"`
-	WhilePlaying         string           `json:"while_playing"` // stay | minimize
-	HorizonCLIPath       string           `json:"horizon_cli_path"`
-	CheckUpdatesOnStart  bool             `json:"check_updates_on_start"`
-	Theme                string           `json:"theme,omitempty"`
-	Accent               string           `json:"accent,omitempty"`
-	FontSize             string           `json:"font_size,omitempty"`
-	WindowOpacity        int              `json:"window_opacity,omitempty"`
-	AppearanceVersion    int              `json:"appearance_version,omitempty"`
-	LastPlayed           string           `json:"last_played"`
-	LastInstancePlayed   string           `json:"last_instance_played"`
-	LocalServers         []Server         `json:"local_servers,omitempty"`
-	ZoomTrustGranted     bool             `json:"zoom_trust_granted,omitempty"`
-	ZoomMax              int              `json:"zoom_max,omitempty"` // 0 = bez limitu (domyślnie)
-	CachedInstances      []CachedInstance `json:"cached_instances,omitempty"`
-	CachedAccount        string           `json:"cached_account,omitempty"`
-	CachedVersions       []string         `json:"cached_versions,omitempty"`
+	SelectedInstancePath      string           `json:"selected_instance_path"`
+	SelectedInstanceName      string           `json:"selected_instance_name"`
+	SelectedInstanceCLI       string           `json:"selected_instance_cli,omitempty"`
+	SelectedVersion           string           `json:"selected_version"`
+	SelectedAccount           string           `json:"selected_account"`
+	Preset                    string           `json:"preset"`
+	WhilePlaying              string           `json:"while_playing"` // stay | minimize
+	HorizonCLIPath            string           `json:"horizon_cli_path"`
+	CheckUpdatesOnStart       bool             `json:"check_updates_on_start"`
+	Theme                     string           `json:"theme,omitempty"`
+	Accent                    string           `json:"accent,omitempty"`
+	FontSize                  string           `json:"font_size,omitempty"`
+	WindowOpacity             int              `json:"window_opacity,omitempty"`
+	AppearanceVersion         int              `json:"appearance_version,omitempty"`
+	LastPlayed                string           `json:"last_played"`
+	LastInstancePlayed        string           `json:"last_instance_played"`
+	LocalServers              []Server         `json:"local_servers,omitempty"`
+	NativeCodeTrustGranted    bool             `json:"native_code_trust_granted,omitempty"`
+	DesktopShortcutDone       bool             `json:"desktop_shortcut_created,omitempty"`
+	InfiniteZoomMax           int              `json:"infinitezoom_max,omitempty"`             // limit InfiniteZoom; 0 = bez limitu (domyślnie)
+	InfiniteZoomNoCameraDolly bool             `json:"infinitezoom_no_camera_dolly,omitempty"` // true = InfiniteZoom bez dosuwania kamery ponad ~1000x
+	CachedInstances           []CachedInstance `json:"cached_instances,omitempty"`
+	CachedAccount             string           `json:"cached_account,omitempty"`
+	CachedVersions            []string         `json:"cached_versions,omitempty"`
 }
 
 type Server struct {
@@ -137,7 +138,7 @@ func migrateLauncherSettings(settings *LauncherSettings) {
 	if settings.SelectedInstanceName == fakeMainInstanceName {
 		settings.SelectedInstanceName = "Horizon"
 	}
-	settings.ZoomMax = normalizeZoomMax(settings.ZoomMax)
+	settings.InfiniteZoomMax = normalizeZoomMax(settings.InfiniteZoomMax)
 	settings.SelectedInstanceCLI = sanitizeCLIInstanceName(settings.SelectedInstanceCLI)
 	if settings.SelectedInstanceCLI == "" && settings.SelectedInstanceName == "Horizon" {
 		settings.SelectedInstanceCLI = "Horizon"
@@ -451,6 +452,9 @@ func horizonCLIArgs(command string, params map[string]string) []string {
 		if params["instance"] != "" {
 			args = append(args, "--instance", params["instance"])
 		}
+		if v := nativeBuildBaseVersion(params["version"]); v != "" {
+			args = append(args, "--version", v)
+		}
 		args = append(args, "--trust-native-code")
 		return args
 	case "settings-show":
@@ -471,6 +475,35 @@ func cloneStringMap(in map[string]string) map[string]string {
 		out[k] = v
 	}
 	return out
+}
+
+// nativeBuildBaseVersion zwraca wersję bazową dla native-build --version.
+// Dokumentacja oficjalnego CLI (docs/launcher-commands.md): native-build
+// kompiluje mody „as the version the instance then plays” i wybiera wynik
+// (native-<commit>-<key>) dla instancji; --version to baza, której plików
+// i commita budowa używa. Pusta/„latest” = baza przypięta do instancji.
+// Wersja native-… jest już wynikiem budowy, nie bazą — pomijamy ją.
+func nativeBuildBaseVersion(version string) string {
+	version = strings.TrimSpace(version)
+	if version == "" || version == "latest" ||
+		strings.HasPrefix(version, "native-") {
+		return ""
+	}
+	return version
+}
+
+// playVersionAfterNativeBuild: po udanym native-build instancja gra
+// wybrany przez launcher build z modami, więc play NIE może dostać
+// --version <czysty nightly> — dokumentacja play mówi „--version:
+// Installed version to play (default: instance version)”, czyli jawna
+// wersja omija mod build i gra startuje bez wbudowanych modów
+// („Installed, not built into this game”). Bez budowy (zgoda na grę
+// bez zoomu) jawny wybór użytkownika zostaje.
+func playVersionAfterNativeBuild(version string, nativeBuilt bool) string {
+	if nativeBuilt {
+		return ""
+	}
+	return version
 }
 
 // playArgs buduje argumenty uruchomienia gry przez oficjalny launcher.
@@ -1666,43 +1699,43 @@ func runLauncherSelfTest() (string, error) {
 	}
 	_ = step("łączenie powtórnych odświeżeń (cache/debounce)", nil)
 
-	// Wbudowany zoom: instalacja, włączenie, idempotencja, logika scrolla.
-	zst, zerr := installBuiltinZoom(instPath, defaultZoomMax)
-	if zerr != nil || !zst.Installed || !zst.Enabled || !zst.UpToDate {
-		err = fmt.Errorf("wbudowany zoom: %+v %v", zst, zerr)
-		_ = step("instalacja wbudowanego zoomu", err)
+	// Biblioteka modów: katalog 203, instalacja InfiniteZoom tylko
+	// ręcznie, porządkowanie resztek dawnych modów, konflikt grup.
+	if len(libraryCatalog) != 203 {
+		err = fmt.Errorf("biblioteka ma %d modów, chcę 203", len(libraryCatalog))
+		_ = step("katalog biblioteki (203 mody)", err)
 		return strings.Join(lines, "\n"), err
 	}
-	_ = step("instalacja i włączenie wbudowanego zoomu bez limitu (C + kółko)", nil)
-	// Zoom bez limitu: tysiące kroków, każdy przybliża bardziej,
-	// bez inf/NaN, a odkręcanie wraca z bardzo dużych wartości.
-	logZ := math.Log(builtinZoomStart)
-	zoomOK := true
-	for i := 0; i < 10000; i++ {
-		next := zoomLogAfterScroll(logZ, 1, defaultZoomMax)
-		if !(next > logZ) || math.IsInf(next, 0) || math.IsNaN(next) {
-			zoomOK = false
-			break
-		}
-		logZ = next
-	}
-	if f := zoomFactorFromLog(logZ); math.IsInf(f, 0) || math.IsNaN(f) || f <= 1_000_000 {
-		zoomOK = false
-	}
-	for i := 0; i < 10000 && zoomOK; i++ {
-		next := zoomLogAfterScroll(logZ, -1, defaultZoomMax)
-		if !(next < logZ) {
-			zoomOK = false
-			break
-		}
-		logZ = next
-	}
-	if !zoomOK || math.Abs(logZ-math.Log(builtinZoomStart)) > 1e-9 {
-		err = fmt.Errorf("zoom bez limitu po 10000 kroków tam i z powrotem: log=%v", logZ)
-		_ = step("zoom bez limitu (10000 kroków)", err)
+	if _, found := libraryModByID(legacyRemovedModID); found {
+		err = fmt.Errorf("usunięty mod nadal jest w katalogu biblioteki")
+		_ = step("brak usuniętego moda w katalogu", err)
 		return strings.Join(lines, "\n"), err
 	}
-	_ = step("zoom bez limitu: 10000 kroków w górę i w dół, bez ściany", nil)
+	_ = step("katalog biblioteki: 203 mody", nil)
+	iz, _ := libraryModByID("infinitezoom")
+	if _, err := installLibraryMod(instPath, iz); err != nil ||
+		!libraryModStatus(instPath, iz).Enabled {
+		err = fmt.Errorf("instalacja InfiniteZoom z biblioteki: %v", err)
+		_ = step("instalacja InfiniteZoom z biblioteki", err)
+		return strings.Join(lines, "\n"), err
+	}
+	_ = step("instalacja i włączenie InfiniteZoom z biblioteki (C + kółko)", nil)
+	if err := setModEnabled(instPath, legacyRemovedModID, true); err != nil {
+		_ = step("przygotowanie resztek dawnego moda", err)
+		return strings.Join(lines, "\n"), err
+	}
+	cleaned, err := cleanupLegacyInstanceMods(instPath)
+	if err != nil || !cleaned {
+		err = fmt.Errorf("porządkowanie instancji: cleaned=%v err=%v", cleaned, err)
+		_ = step("porządkowanie modów instancji przy GRAJ", err)
+		return strings.Join(lines, "\n"), err
+	}
+	if _, present := enabledModIDs(instPath)[legacyRemovedModID]; present {
+		err = fmt.Errorf("wpis usuniętego moda nadal w instancji")
+		_ = step("porządkowanie modów instancji przy GRAJ", err)
+		return strings.Join(lines, "\n"), err
+	}
+	_ = step("mody instancji uporządkowane przy GRAJ", nil)
 
 	// Log diagnostyczny: zapis, maskowanie sekretów, raport, marker awarii.
 	diagDir := filepath.Join(dir, "diagdata")

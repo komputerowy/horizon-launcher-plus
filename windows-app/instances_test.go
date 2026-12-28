@@ -211,7 +211,7 @@ func TestHomeStatusIsShortAndPathFree(t *testing.T) {
 		AccountName: "Jakub", AccountKnown: true,
 		Render: 12, LOD: 256, Mods: 3, ScanKnown: true,
 	})
-	for _, want := range []string{"Horizon (główna)", "Jakub", "bez limitu — każde kręcenie przybliża bardziej"} {
+	for _, want := range []string{"Horizon (główna)", "Jakub", "Zoom: brak — dodaj InfiniteZoom z Biblioteki"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("status %q missing %q", text, want)
 		}
@@ -227,13 +227,16 @@ func TestHomeStatusIsShortAndPathFree(t *testing.T) {
 	}
 }
 
-func TestVersionIs142(t *testing.T) {
+func TestVersionIs144LibraryZoomOnly(t *testing.T) {
 	if launcherVersion != "1.4.4" {
 		t.Fatalf("launcherVersion = %s", launcherVersion)
 	}
-	// Paczka zoomu 1.4.1: logarytmiczny zoom bez limitu; uses.json
-	// i pin buildu bez zmian (te same hooki, linia Zoom bez zmian).
-	if builtinZoomVersion != "1.4.1" {
-		t.Fatalf("builtinZoomVersion = %s", builtinZoomVersion)
+	// Usuniętego moda nie ma w katalogu; zoom to InfiniteZoom
+	// z biblioteki, włączany tylko ręcznie.
+	if _, found := libraryModByID(legacyRemovedModID); found {
+		t.Fatal("usunięty mod nadal w katalogu biblioteki")
+	}
+	if _, found := libraryModByID("infinitezoom"); !found {
+		t.Fatal("brak InfiniteZoom w bibliotece")
 	}
 }

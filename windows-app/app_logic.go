@@ -221,7 +221,7 @@ func validateInstance(path string) (string, string) {
 
 type FileAnalysis struct {
 	Path               string
-	Kind               string // jar | mrpack | hmod
+	Kind               string // jar | mrpack | zip | hmod
 	Verdict            string
 	VerdictLabel       string
 	Title              string
@@ -231,6 +231,7 @@ type FileAnalysis struct {
 	Jar                *JarReport
 	Hmod               *HmodReport
 	Mrpack             *MrpackReport
+	Pack               *MrpackReport // to samo co Mrpack (też dla .zip)
 }
 
 func analyzeFile(path string) (*FileAnalysis, error) {
@@ -262,20 +263,35 @@ func analyzeFile(path string) (*FileAnalysis, error) {
 			Installable:        rep.Verdict != "odrzucony",
 			NeedsNativeConfirm: rep.Kind == "native",
 			Hmod:               rep}, nil
-	case ".mrpack":
-		rep, err := analyzeMrpack(path)
+	case ".mrpack", ".zip":
+		var rep *MrpackReport
+		var err error
+		kind := "mrpack"
+		if strings.ToLower(filepath.Ext(path)) == ".zip" {
+			kind = "zip"
+			rep, err = analyzeZipPack(path)
+		} else {
+			rep, err = analyzeMrpack(path)
+		}
 		if err != nil {
 			return nil, err
 		}
-		return &FileAnalysis{Path: path, Kind: "mrpack", Verdict: "mrpack",
-			VerdictLabel: verdictPL["mrpack"],
-			Title: fmt.Sprintf("%s (modpack)",
-				firstNonEmpty(rep.Name, strings.TrimSuffix(filepath.Base(path), ".mrpack"))),
-			ReportText:  formatMrpackReport(rep),
-			Installable: len(rep.SecurityErrors) == 0,
-			Mrpack:      rep}, nil
+		verdict := "modpack"
+		label := "MODPACK — " + rep.SummaryLine()
+		if len(rep.SecurityErrors) > 0 {
+			verdict = "odrzucony"
+			label = verdictPL["odrzucony"]
+		}
+		return &FileAnalysis{Path: path, Kind: kind, Verdict: verdict,
+			VerdictLabel: label,
+			Title:        fmt.Sprintf("%s (modpack)", rep.Name),
+			ReportText:   formatModpackReport(rep),
+			Installable: len(rep.SecurityErrors) == 0 &&
+				(rep.Installable > 0 || rep.Downloadable > 0),
+			NeedsNativeConfirm: rep.HasNative,
+			Mrpack:             rep, Pack: rep}, nil
 	default:
-		return nil, fmt.Errorf("Nieobsługiwany plik %s. Wybierz .jar, .mrpack albo .hmod.",
+		return nil, fmt.Errorf("Nieobsługiwany plik %s. Wybierz .jar, .mrpack, .zip albo .hmod.",
 			filepath.Base(path))
 	}
 }
@@ -406,29 +422,70 @@ func installFile(instance, path string, confirm confirmFn, force bool,
 			fmt.Sprintf("Zainstalowano i włączono „%s”.", rep.Name),
 			strings.Join(installed.Reasons, "\n")}
 
-	default: // mrpack — delegujemy do oficjalnego CLI Horizona
-		if cli == "" {
-			return InstallOutcome{"wymaga_launchera",
-				"Modpack instaluje oficjalny launcher Horizona, którego nie znalazłem na tym komputerze. Zainstaluj launcher Horizona albo zaimportuj paczkę ręcznie w launcherze (Modpacks → Import). Raport powyżej pokazuje, co w paczce zadziała.",
-				analysis.ReportText}
-		}
-		if confirm != nil && !confirm("Import modpacka przez launcher Horizona",
-			"Paczka zostanie zaimportowana oficjalnym CLI Horizona ("+
-				filepath.Base(cli)+" modpack import). Konwersję i raport pokrycia wykona launcher; pobieranie plików paczki może wymagać internetu. Kontynuować?") {
-			return InstallOutcome{"anulowano", "Anulowano import modpacka.", ""}
-		}
-		if runner == nil {
-			runner = defaultCLIRunner
-		}
-		output, err := runner(cli, "modpack", "import", path)
-		if err != nil {
+	default: // mrpack / zip z modami
+		rep := analysis.Pack
+		// Pliki tylko z manifestu (linki) pobiera i konwertuje oficjalny
+		// launcher Horizona. Bez CLI albo bez takich plików instalujemy
+		// lokalnie osadzoną część paczki (mody/resourcepacki/configi).
+		if rep.Downloadable > 0 && cli != "" {
+			if confirm != nil && !confirm("Import modpacka przez launcher Horizona",
+				fmt.Sprintf("Paczka „%s”: %s. %d pozycji jest tylko w manifeście — pobierze je i skonwertuje oficjalne CLI Horizona (%s modpack import; może wymagać internetu). Kontynuować?",
+					rep.Name, rep.SummaryLine(), rep.Downloadable, filepath.Base(cli))) {
+				return InstallOutcome{"anulowano", "Anulowano import modpacka.", ""}
+			}
+			if runner == nil {
+				runner = defaultCLIRunner
+			}
+			output, err := runner(cli, "modpack", "import", path)
+			if err == nil {
+				return InstallOutcome{"zainstalowano",
+					fmt.Sprintf("Modpack „%s” zaimportowany przez launcher Horizona (%s). Otwórz launcher, aby zobaczyć raport pokrycia i ewentualnie dokończyć port (Modpacks → Port).",
+						rep.Name, rep.SummaryLine()),
+					strings.TrimSpace(output)}
+			}
+			// CLI nie dało rady: instalujemy chociaż osadzoną część lokalnie.
+			local, localErr := installModpackLocal(instance, path, rep, confirm, force)
+			if localErr == nil && local.Installed > 0 {
+				return InstallOutcome{"zainstalowano",
+					fmt.Sprintf("Launcher Horizona nie zaimportował paczki, ale zainstalowano lokalnie osadzoną część „%s” (%d pozycji; %s). Pozycje z manifestu nadal wymagają pobrania przez launcher.",
+						rep.Name, local.Installed, rep.SummaryLine()),
+					strings.Join(append(local.Details,
+						"Wyjście CLI: "+strings.TrimSpace(output+" "+err.Error())), "\n")}
+			}
 			return InstallOutcome{"blad",
 				"Launcher Horizona nie zaimportował paczki. Szczegóły poniżej.",
 				strings.TrimSpace(output + "\n" + err.Error())}
 		}
-		return InstallOutcome{"zainstalowano",
-			"Modpack zaimportowany przez launcher Horizona. Otwórz launcher, aby zobaczyć raport pokrycia i ewentualnie dokończyć port (Modpacks → Port).",
-			strings.TrimSpace(output)}
+		local, err := installModpackLocal(instance, path, rep, confirm, force)
+		if err != nil {
+			return InstallOutcome{"blad", err.Error(), analysis.ReportText}
+		}
+		if local.Installed == 0 {
+			if rep.Downloadable > 0 {
+				return InstallOutcome{"wymaga_launchera",
+					fmt.Sprintf("W paczce „%s” nie ma plików do zainstalowania lokalnie — %d pozycji jest tylko w manifeście. Zainstaluj oficjalny launcher Horizona (sekcja Instalacja), a pobierze je i skonwertuje; raport pokazuje, co zadziała (%s).",
+						rep.Name, rep.Downloadable, rep.SummaryLine()),
+					analysis.ReportText}
+			}
+			return InstallOutcome{"niepotrzebny",
+				fmt.Sprintf("W paczce „%s” nie ma nic do zainstalowania w Horizonie (%s).",
+					rep.Name, rep.SummaryLine()),
+				analysis.ReportText}
+		}
+		message := fmt.Sprintf("Zainstalowano możliwą część paczki „%s”: %d pozycji (%s).",
+			rep.Name, local.Installed, rep.SummaryLine())
+		if local.FromCache {
+			message += " Część wyników z cache SHA-256."
+		}
+		if rep.Downloadable > 0 {
+			message += fmt.Sprintf(" %d pozycji z manifestu wymaga pobrania przez oficjalny launcher Horizona.",
+				rep.Downloadable)
+		}
+		if rep.count("wymaga_portu") > 0 {
+			message += " Mody wymagające portu nie zadziałają bez ręcznego portu (kod Java)."
+		}
+		return InstallOutcome{"zainstalowano", message,
+			strings.Join(local.Details, "\n")}
 	}
 }
 
@@ -458,7 +515,7 @@ func applyPresetGUI(instance, presetKey string) InstallOutcome {
 		details += "\nPoprzednie ustawienia: kopia w " + backup
 	}
 	return InstallOutcome{"zainstalowano",
-		fmt.Sprintf("Zastosowano preset „%s”: render %d chunków, LOD %d chunków, wbudowany zoom bez limitu (C + kółko). Uruchom grę ponownie, aby zobaczyć efekt.",
+		fmt.Sprintf("Zastosowano preset „%s”: render %d chunków, LOD %d chunków. Uruchom grę ponownie, aby zobaczyć efekt.",
 			preset.Label, preset.RenderDistance, preset.LodDistance),
 		details}
 }
@@ -811,6 +868,43 @@ func runSelfTest() (string, error) {
 		return strings.Join(lines, "\n"), err
 	}
 	_ = step("mod natywny wymaga osobnego potwierdzenia", nil)
+
+	// Modpack .mrpack: raport mod po modzie + lokalna instalacja
+	// osadzonej części (bez CLI, bez pobierania).
+	packIndex := `{"formatVersion":1,"game":"minecraft","versionId":"1.0",` +
+		`"name":"Paczka Testowa","dependencies":{"minecraft":"26.3"},` +
+		`"files":[{"path":"mods/zdalny-1.0.jar","hashes":{},` +
+		`"downloads":["https://example.invalid/zdalny.jar"]}]}`
+	var innerJar bytes.Buffer
+	innerZip := zip.NewWriter(&innerJar)
+	iw, _ := innerZip.Create("fabric.mod.json")
+	_, _ = iw.Write([]byte(`{"schemaVersion":1,"id":"packmod","version":"1.0.0","name":"Pack Mod","license":"MIT"}`))
+	iw, _ = innerZip.Create("assets/packmod/lang/pl_pl.json")
+	_, _ = iw.Write([]byte(`{"x":"y"}`))
+	_ = innerZip.Close()
+	packPath := filepath.Join(dir, "paczka.mrpack")
+	if err := step("utworzenie syntetycznego .mrpack", writeSyntheticZip(packPath,
+		map[string][]byte{
+			"modrinth.index.json":            []byte(packIndex),
+			"overrides/mods/packmod-1.0.jar": innerJar.Bytes(),
+			"overrides/config/paczka.toml":   []byte("x=1\n"),
+		})); err != nil {
+		return strings.Join(lines, "\n"), err
+	}
+	packOutcome := installFile(instance, packPath,
+		func(title, body string) bool { return true }, false, "", nil)
+	if packOutcome.Status != "zainstalowano" {
+		err = fmt.Errorf("instalacja modpacka: %s %s",
+			packOutcome.Status, packOutcome.Message)
+		_ = step("instalacja modpacka .mrpack (osadzona część)", err)
+		return strings.Join(lines, "\n"), err
+	}
+	if _, err := os.Stat(filepath.Join(instance, "horizon-mods",
+		"packmod.hmod")); err != nil {
+		_ = step("mod z modpacka zainstalowany", err)
+		return strings.Join(lines, "\n"), err
+	}
+	_ = step("modpack .mrpack: raport + instalacja osadzonej części z cache", nil)
 
 	fps := 240.0
 	low := 180.0

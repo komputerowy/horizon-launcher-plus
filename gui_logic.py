@@ -9,9 +9,10 @@ moduł Pythona jest referencją i jest pokryty testami bez GUI.
 
 Zasady:
 - analiza działa offline, bez pobierania plików;
-- paczki .mrpack delegujemy do oficjalnego CLI Horizona
-  (`horizon-launcher modpack import <plik>`), jeśli jest zainstalowane —
-  nie dublujemy konwersji paczek;
+- modpacki .mrpack/.zip: raport mod po modzie; osadzoną część
+  instalujemy lokalnie (cache SHA-256), a pliki tylko z manifestu
+  pobiera i konwertuje oficjalne CLI Horizona
+  (`horizon-launcher modpack import <plik>`);
 - mod natywny wymaga osobnego, wyraźnego potwierdzenia (callback);
 - przed zmianą ustawień robimy kopię zapasową (horizon_mods.backup_*).
 """
@@ -28,7 +29,7 @@ from typing import Callable, Mapping
 
 import horizon_mods as hm
 
-SUPPORTED_SUFFIXES = (".jar", ".mrpack", ".hmod")
+SUPPORTED_SUFFIXES = (".jar", ".mrpack", ".zip", ".hmod")
 
 PRESET_LABELS = {
     "wydajnosc": "Wydajność",
@@ -197,7 +198,7 @@ def validate_instance(path: Path) -> tuple[str, str]:
 @dataclass
 class FileAnalysis:
     path: Path
-    kind: str                    # jar | mrpack | hmod
+    kind: str                    # jar | mrpack | zip | hmod
     verdict: str                 # dziala/czesciowo/wymaga_portu/niepotrzebny/zgodny/odrzucony/mrpack
     verdict_label: str
     title: str
@@ -214,7 +215,7 @@ def analyze_file(path: Path) -> FileAnalysis:
     suffix = path.suffix.lower()
     if suffix not in SUPPORTED_SUFFIXES:
         raise hm.ModToolError(
-            f"Nieobsługiwany plik {path.name}. Wybierz .jar, .mrpack albo .hmod.")
+            f"Nieobsługiwany plik {path.name}. Wybierz .jar, .mrpack, .zip albo .hmod.")
     try:
         rep = hm.analyze_any(path)
     except hm.ModToolError:
@@ -239,13 +240,18 @@ def analyze_file(path: Path) -> FileAnalysis:
             report_text=hm.format_hmod_report(rep),
             installable=rep.verdict != "odrzucony",
             needs_native_confirm=rep.kind == "native", report=rep)
-    # .mrpack: instalacja przez oficjalny CLI/launchera Horizona.
+    # .mrpack/.zip: raport mod po modzie z licznikiem.
+    verdict = "odrzucony" if rep.security_errors else "modpack"
+    label = hm.VERDICT_PL["odrzucony"] if rep.security_errors else \
+        f"MODPACK — {rep.summary_line()}"
     return FileAnalysis(
-        path=path, kind="mrpack", verdict="mrpack",
-        verdict_label="MODPACK — INSTALUJE LAUNCHER HORIZONA",
+        path=path, kind="zip" if suffix == ".zip" else "mrpack",
+        verdict=verdict, verdict_label=label,
         title=f"{rep.name or path.stem} (modpack)",
-        report_text=hm.format_mrpack_report(rep),
-        installable=not rep.security_errors, report=rep)
+        report_text=hm.format_modpack_report(rep),
+        installable=not rep.security_errors
+        and (rep.installable > 0 or rep.downloadable > 0),
+        needs_native_confirm=rep.has_native, report=rep)
 
 
 # ---------------------------------------------------------------------------
@@ -381,6 +387,135 @@ def install_file(instance: Path, path: Path,
                 f"Zainstalowano i włączono „{rep_h.name}”.",
                 "\n".join(installed.reasons))
 
+        # .mrpack/.zip: manifest pobiera CLI, osadzoną część instalujemy
+        # lokalnie (też jako fallback po błędzie CLI).
+        rep_p: hm.MrpackReport = analysis.report  # type: ignore[assignment]
+        if rep_p.downloadable > 0 and cli is not None:
+            if confirm is not None and not confirm(
+                    "Import modpacka przez launcher Horizona",
+                    f"Paczka „{rep_p.name}”: {rep_p.summary_line()}. "
+                    f"{rep_p.downloadable} pozycji jest tylko w manifeście "
+                    "— pobierze je i skonwertuje oficjalne CLI Horizona "
+                    f"({cli.name} modpack import; może wymagać internetu). "
+                    "Kontynuować?"):
+                return InstallOutcome("anulowano",
+                                      "Anulowano import modpacka.")
+            ok, output = run_horizon_cli(
+                cli, ["modpack", "import", str(path)], runner=runner)
+            if ok:
+                return InstallOutcome(
+                    "zainstalowano",
+                    f"Modpack „{rep_p.name}” zaimportowany przez launcher "
+                    f"Horizona ({rep_p.summary_line()}). Otwórz launcher, "
+                    "aby zobaczyć raport pokrycia i ewentualnie dokończyć "
+                    "port (Modpacks → Port).", output)
+            local = hm.install_modpack_local(
+                instance, path, rep_p, confirm=confirm, force=force)
+            if local.installed > 0:
+                return InstallOutcome(
+                    "zainstalowano",
+                    "Launcher Horizona nie zaimportował paczki, ale "
+                    f"zainstalowano lokalnie osadzoną część „{rep_p.name}” "
+                    f"({local.installed} pozycji; {rep_p.summary_line()}). "
+                    "Pozycje z manifestu nadal wymagają pobrania przez "
+                    "launcher.",
+                    "\n".join(local.details + [f"Wyjście CLI: {output}"]))
+            return InstallOutcome(
+                "blad",
+                "Launcher Horizona nie zaimportował paczki. Szczegóły "
+                "poniżej.", output)
+        local = hm.install_modpack_local(
+            instance, path, rep_p, confirm=confirm, force=force)
+        if local.installed == 0:
+            if rep_p.downloadable > 0:
+                return InstallOutcome(
+                    "wymaga_launchera",
+                    f"W paczce „{rep_p.name}” nie ma plików do "
+                    f"zainstalowania lokalnie — {rep_p.downloadable} "
+                    "pozycji jest tylko w manifeście. Zainstaluj oficjalny "
+                    "launcher Horizona, a pobierze je i skonwertuje; "
+                    f"raport pokazuje, co zadziała "
+                    f"({rep_p.summary_line()}).",
+                    analysis.report_text)
+            return InstallOutcome(
+                "niepotrzebny",
+                f"W paczce „{rep_p.name}” nie ma nic do zainstalowania "
+                f"w Horizonie ({rep_p.summary_line()}).",
+                analysis.report_text)
+        message = (f"Zainstalowano możliwą część paczki „{rep_p.name}”: "
+                   f"{local.installed} pozycji ({rep_p.summary_line()}).")
+        if local.from_cache:
+            message += " Część wyników z cache SHA-256."
+        if rep_p.downloadable > 0:
+            message += (f" {rep_p.downloadable} pozycji z manifestu "
+                        "wymaga pobrania przez oficjalny launcher Horizona.")
+        if rep_p.count("wymaga_portu") > 0:
+            message += (" Mody wymagające portu nie zadziałają bez "
+                        "ręcznego portu (kod Java).")
+        return InstallOutcome("zainstalowano", message,
+                              "\n".join(local.details))
+    except hm.ModToolError as e:
+        return InstallOutcome("blad", str(e))
+
+    if analysis.verdict == "odrzucony":
+        return InstallOutcome(
+            "blad", "Plik odrzucony ze względów bezpieczeństwa — "
+                    "nie zainstalowano.", analysis.report_text)
+
+    try:
+        if analysis.kind == "jar":
+            rep: hm.JarReport = analysis.report  # type: ignore[assignment]
+            if rep.verdict == "niepotrzebny" and not force:
+                return InstallOutcome(
+                    "niepotrzebny",
+                    f"„{rep.name}” nie jest potrzebny w Horizonie — "
+                    "nie zainstalowano.", analysis.report_text)
+            if rep.content_files == 0:
+                return InstallOutcome(
+                    "blad",
+                    f"„{rep.name}” wymaga portu: nie ma danych/assetów, "
+                    "które da się przenieść automatycznie.",
+                    analysis.report_text)
+            if rep.verdict == "czesciowo" and confirm is not None:
+                if not confirm(
+                        "Mod zadziała częściowo",
+                        f"„{rep.name}” zadziała tylko częściowo: przeniesiemy "
+                        "dane i assety, ale kod Java nie wykona się w "
+                        "Horizonie. Zainstalować mimo to?"):
+                    return InstallOutcome("anulowano",
+                                          "Anulowano przed instalacją.")
+            work = instance / ".horizon-mody-cache"
+            result = hm.convert_jar(
+                path, work / "converted",
+                cache_dir or work / "cache", force=force)
+            installed = hm.install_hmod(instance, Path(result.hmod_path))
+            notes = "\n".join(result.notes + installed.reasons)
+            return InstallOutcome(
+                "zainstalowano",
+                f"Zainstalowano i włączono „{rep.name}”"
+                + (" (wynik z cache konwersji)." if result.from_cache else "."),
+                notes)
+
+        if analysis.kind == "hmod":
+            rep_h: hm.HmodReport = analysis.report  # type: ignore[assignment]
+            if rep_h.kind == "native":
+                if confirm is None or not confirm(
+                        "Mod natywny — wymagane potwierdzenie",
+                        f"„{rep_h.name}” to mod NATYWNY. Launcher Horizona "
+                        "skompiluje jego kod Rust na Twoim komputerze. Nie ma "
+                        "piaskownicy — kod działa z Twoimi uprawnieniami, jak "
+                        "zwykły program. Instaluj tylko, jeśli ufasz autorowi. "
+                        "Zainstalować?"):
+                    return InstallOutcome(
+                        "anulowano",
+                        "Anulowano: mod natywny wymaga wyraźnej zgody.")
+            installed = hm.install_hmod(
+                instance, path, allow_native=rep_h.kind == "native")
+            return InstallOutcome(
+                "zainstalowano",
+                f"Zainstalowano i włączono „{rep_h.name}”.",
+                "\n".join(installed.reasons))
+
         # .mrpack — delegujemy do oficjalnego CLI Horizona.
         if cli is None:
             return InstallOutcome(
@@ -432,7 +567,7 @@ def toggle_mod(instance: Path, mod_id: str, enabled: bool) -> str:
 
 
 def preset_choices() -> list[dict]:
-    """Presety z opisem render distance / LOD / zoomu dla GUI."""
+    """Presety z opisem render distance / LOD dla GUI."""
     choices = []
     for key in ("wydajnosc", "zbalansowany", "daleki-widok", "maksymalny"):
         preset = hm.PRESETS[key]
@@ -442,12 +577,10 @@ def preset_choices() -> list[dict]:
             "opis": preset["opis"],
             "render_distance": preset["render_distance"],
             "lod_distance": preset["lod_distance"],
-            "zoom_max_x": preset["zoom_max_x"],
             "opis_pelny": (
                 f"{PRESET_LABELS[key]}: render distance "
                 f"{preset['render_distance']} chunków, daleki teren (LOD) "
-                f"{preset['lod_distance']} chunków, wbudowany zoom bez "
-                f"limitu (przytrzymaj C i kręć kółkiem). {preset['opis']}"),
+                f"{preset['lod_distance']} chunków. {preset['opis']}"),
         })
     return choices
 
@@ -469,6 +602,6 @@ def apply_preset_gui(instance: Path, preset_key: str) -> InstallOutcome:
         "zainstalowano",
         f"Zastosowano preset „{PRESET_LABELS.get(preset_key, preset_key)}”: "
         f"render {record['render_distance_chunki']} chunków, LOD "
-        f"{record['lod_distance_chunki']} chunków, wbudowany zoom bez "
-        f"limitu (C + kółko). Uruchom grę ponownie, aby zobaczyć efekt.",
+        f"{record['lod_distance_chunki']} chunków. "
+        f"Uruchom grę ponownie, aby zobaczyć efekt.",
         details)

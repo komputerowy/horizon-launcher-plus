@@ -357,7 +357,7 @@ class PresetTest(unittest.TestCase):
                 "lodDistance:0\ngpuCulling:auto\n", encoding="utf-8")
             record = hm.apply_preset(inst, "zbalansowany")
             self.assertEqual(record["lod_distance_chunki"], 256)
-            self.assertTrue(record["zoom_bez_limitu"])
+            self.assertIn("InfiniteZoom", record["zoom_uwaga"])
             graphics = (inst / "horizon-graphics.txt").read_text(encoding="utf-8")
             options = (inst / "options.txt").read_text(encoding="utf-8")
             self.assertIn("lodDistance:256", graphics)
@@ -370,7 +370,7 @@ class PresetTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             record = hm.apply_preset(Path(td), "maksymalny")
             self.assertEqual(record["lod_distance_chunki"], 1024)
-            self.assertTrue(record["zoom_bez_limitu"])
+            self.assertIn("InfiniteZoom", record["zoom_uwaga"])
 
 
 class CliTest(unittest.TestCase):
@@ -471,96 +471,27 @@ class ExtraSecurityRulesTest(unittest.TestCase):
             self.assertEqual(hm.analyze_jar(jar).verdict, "odrzucony")
 
 
-class BuiltinZoomTest(unittest.TestCase):
-    def test_scroll_bez_limitu_kazdy_krok_przybliza(self):
-        import math
-        log_z = math.log(hm.BUILTIN_ZOOM_START)
-        for _ in range(10000):
-            nxt = hm.zoom_log_after_scroll(log_z, 1)
-            self.assertGreater(nxt, log_z)
-            self.assertTrue(math.isfinite(nxt))
-            log_z = nxt
-        self.assertGreater(log_z, math.log(1_000_000))
-        factor = hm.zoom_factor_from_log(log_z)
-        self.assertTrue(math.isfinite(factor) and factor > 1_000_000)
-        for _ in range(10000):
-            nxt = hm.zoom_log_after_scroll(log_z, -1)
-            self.assertLess(nxt, log_z)
-            log_z = nxt
-        self.assertAlmostEqual(log_z, math.log(hm.BUILTIN_ZOOM_START), places=9)
-        self.assertEqual(hm.zoom_factor_after_scroll(hm.BUILTIN_ZOOM_MIN, -100),
-                         hm.BUILTIN_ZOOM_MIN)
-        # Opcjonalny limit tylko po świadomym wyborze.
-        self.assertEqual(hm.zoom_log_after_scroll(math.log(4), 10000, 50),
-                         math.log(50))
-        self.assertEqual(hm.zoom_log_after_scroll(math.log(4), 10000, 1000),
-                         math.log(1000))
+class NoBuiltinZoomTest(unittest.TestCase):
+    """Wbudowanego zooma nie ma: zoom to InfiniteZoom z Biblioteki
+    modów launchera; presety zooma nie ruszają."""
 
-    def test_pakiet_i_instalacja_idempotentna(self):
-        pkg = hm.builtin_zoom_package()
-        self.assertEqual(pkg, hm.builtin_zoom_package())
-        with zipfile.ZipFile(__import__("io").BytesIO(pkg)) as zf:
-            names = zf.namelist()
-            src = zf.read("src/lib.rs").decode()
-        self.assertIn("horizon-mod.toml", names)
-        self.assertIn("src/lib.rs", names)
-        self.assertIn("key.keyboard.c", src)
-        self.assertIn("pub const MAX: f64 = 0.0;", src)
-        self.assertNotIn("MAX_SAFETY", src)
-        with tempfile.TemporaryDirectory() as td:
-            inst = Path(td)
-            st = hm.install_builtin_zoom(inst)
-            self.assertTrue(st["installed"] and st["enabled"] and st["up_to_date"])
-            self.assertIn("mod.horizon_plus_zoom:true",
-                          (inst / "horizon-mods.txt").read_text(encoding="utf-8"))
-            self.assertEqual(hm.install_builtin_zoom(inst), st)
+    def test_brak_wbudowanego_zooma(self):
+        self.assertFalse(hasattr(hm, "install_builtin_zoom"))
+        self.assertFalse(hasattr(hm, "builtin_zoom_package"))
+        self.assertEqual(hm.LEGACY_BUILTIN_ZOOM_MOD_ID, "horizon_plus_zoom")
+        for preset in hm.PRESETS.values():
+            self.assertNotIn("zoom_max_x", preset)
+            self.assertNotIn("wbudowany zoom", preset["opis"])
 
-    def test_nie_nadpisuje_cudzego_pliku(self):
-        with tempfile.TemporaryDirectory() as td:
-            inst = Path(td)
-            dest = inst / "horizon-native-mods" / "horizon_plus_zoom.hmod"
-            dest.parent.mkdir(parents=True)
-            dest.write_bytes(b"cudzy mod")
-            with self.assertRaises(hm.ModToolError):
-                hm.install_builtin_zoom(inst)
-            self.assertEqual(dest.read_bytes(), b"cudzy mod")
-
-
-class BuiltinZoomUsesRegressionTest(unittest.TestCase):
-    """Regresja 1.2.2: brak uses.json = Horizon pomija zoom
-    („doesn't say what it uses”)."""
-
-    def test_pakiet_ma_uses_json_zgodny_z_pinem(self):
-        pkg = hm.builtin_zoom_package()
-        with zipfile.ZipFile(__import__("io").BytesIO(pkg)) as zf:
-            names = zf.namelist()
-            manifest = zf.read("horizon-mod.toml").decode()
-            uses = zf.read("uses.json").decode()
-        self.assertIn("uses.json", names)
-        pin = next(line.split('"')[1] for line in manifest.splitlines()
-                   if line.strip().startswith("horizon = "))
-        self.assertEqual(len(pin), 40)
-        self.assertIn(pin, uses)
-        self.assertIn('"schema"', uses)
-        self.assertIn('"entries"', uses)
-        self.assertIn(f'version = "{hm.BUILTIN_ZOOM_VERSION}"', manifest)
-
-    def test_migracja_starej_paczki_bez_uses(self):
-        with tempfile.TemporaryDirectory() as td:
-            inst = Path(td)
-            dest = inst / "horizon-native-mods" / "horizon_plus_zoom.hmod"
-            dest.parent.mkdir(parents=True)
-            buf = __import__("io").BytesIO()
-            with zipfile.ZipFile(buf, "w") as zf:
-                zf.writestr("horizon-mod.toml",
-                            'id = "horizon_plus_zoom"\n'
-                            'name = "Horizon Plus Zoom (wbudowany)"\n'
-                            'version = "1.2.1"\n')
-            dest.write_bytes(buf.getvalue())
-            st = hm.install_builtin_zoom(inst)
-            self.assertTrue(st["up_to_date"] and st["enabled"])
-            self.assertNotEqual(dest.read_bytes(), buf.getvalue())
-            backups = [p for p in inst.rglob("horizon_plus_zoom.hmod")
-                       if p != dest]
-            self.assertTrue(any(p.read_bytes() == buf.getvalue()
-                                for p in backups))
+    def test_katalog_biblioteki_203_mody(self):
+        import json
+        root = Path(__file__).resolve().parent.parent / "windows-app" / "mods"
+        total = 0
+        for part in "abc":
+            total += len(json.loads(
+                (root / f"catalog-{part}.json").read_text(encoding="utf-8")))
+        self.assertEqual(total, 185)  # A=63, B=67, C=55
+        catalog = (root.parent / "library_catalog.go").read_text(encoding="utf-8")
+        self.assertEqual(catalog.count('{ID: "'), 203)
+        self.assertNotIn('ID: "horizon_plus_zoom"', catalog)
+        self.assertIn('ID: "infinitezoom"', catalog)

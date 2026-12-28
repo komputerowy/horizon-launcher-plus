@@ -141,8 +141,11 @@ Java Edition.
 - **Instancje** — tworzenie, klonowanie, eksport/import, usuwanie z kopią.
 - **Wersje/buildy** — zainstalowane/dostępne, przypinanie do instancji.
 - **Mody i paczki** — przeciągnij `.jar/.mrpack/.hmod/.zip`: polski raport
-  zgodności, konwersja z cache przy instalacji, rejestr/Modrinth,
-  resource/shader/data packi.
+  zgodności (modpack: mod po modzie — w całości/częściowo/wymaga portu/
+  niepotrzebny, z licznikiem), konwersja z cache SHA-256 przy instalacji,
+  lokalna instalacja osadzonej części paczki (mody/resourcepacki/configi/
+  overrides; pliki tylko z manifestu .mrpack pobiera oficjalne CLI),
+  rejestr/Modrinth, resource/shader/data packi.
 - **Ustawienia gry** — presety, render distance, LOD do 1024, wbudowany
   zoom bez limitu (C + kółko, każde kręcenie przybliża bardziej) z kartą ustawień, opcjonalnym limitem i przyciskiem instalacji,
   kopie konfiguracji.

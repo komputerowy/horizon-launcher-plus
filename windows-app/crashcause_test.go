@@ -37,7 +37,7 @@ func TestClassifyCrashCauses(t *testing.T) {
 	cases := []struct {
 		name, log, kind string
 	}{
-		{"mod niezgodny", "horizon_plus_zoom was left out of this build: doesn't say what it uses", "mod-niezgodny"},
+		{"mod niezgodny", "some_mod was left out of this build: doesn't say what it uses", "mod-niezgodny"},
 		{"mod wymaga portu", "mod wymaga portu na Horizon", "mod-niezgodny"},
 		{"brak moda", "missing required mod: fabric-api", "mod-brak"},
 		{"konwersja", "błąd konwersji .jar -> .hmod: uszkodzony zip", "konwersja"},

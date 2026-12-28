@@ -1,5 +1,52 @@
 # STATUS — Horizon Launcher Plus 1.4.4 (pełny launcher)
 
+## Integracja finalna biblioteki 203 modów, bez wbudowanego zooma (2026-12-28, lokalnie)
+
+Wersja nadal **1.4.4**, bez publikacji na GitHubie. Biblioteka ma
+**203 mody**: 21 starych (bez wbudowanego zooma) + 185 z partii
+A=63/B=67/C=55 − 3 duplikaty B/C (zostają `mute_villagers`,
+`no_music` z grupą `music`, `quiet_hostile`). Kategorie: HUD 83,
+Świat 18, Kamera 15, Sieć i sesja 14, Dźwięk 13, Alerty 12, Czat 7,
+Sterowanie 6, Lornetka 5, FOV 5, Mgła 5, Woda 5, Muzyka 4,
+Waypointy 4, Jasność 3, Debug 3, Zoom 1 (InfiniteZoom).
+
+- Katalog generuje `windows-app/tools/generate_library_catalog.py`
+  z `mods/catalog-{a,b,c}.json` do `windows-app/library_catalog.go`.
+  `go:embed` obejmuje tylko katalogi źródłowe modów
+  (`mods/horizon_plus_*`, `mods/infinitezoom`) — `catalog-*.json`
+  i `packages-a/b/c/` nie trafiają do `.exe` (zweryfikowane w pliku),
+  paczki `.hmod` buduje launcher z osadzonych źródeł jak wcześniej.
+- **Wbudowany zoom usunięty** (`zoom.go`, `zoommod/` skasowane):
+  GRAJ nie instaluje ani nie włącza żadnego zooma; zoom dodaje się
+  ręcznie z Biblioteki (InfiniteZoom, nie włączany domyślnie).
+  Stary włączony `horizon_plus_zoom` w instancji GRAJ wyłącza
+  z polskim komunikatem. Karta w Ustawieniach gry informuje o tym
+  i trzyma config InfiniteZoom (`config/infinitezoom-client.toml`:
+  limit/dosuwanie kamery) oraz przycisk instalacji InfiniteZoom.
+  Status Startu pokazuje prawdziwy stan zooma z biblioteki.
+- GUI Biblioteki: wyszukiwarka (bez polskich znaków), filtr kategorii,
+  przewijana lista, licznik łącznie/włączonych/pokazanych, szybkie
+  włącz/wyłącz (przycisk i dwuklik), szczegóły z kategorią, slotem
+  HUD, configiem i grupą konfliktu. Konflikty grup z katalogów
+  (+ rodziny formatów HUD: FPS/współrzędne/kompas/zegar) launcher
+  rozwiązuje automatycznie z polskim komunikatem, także przy GRAJ
+  po ręcznej edycji `horizon-mods.txt`. Sloty HUD: kolumny
+  lewa/środkowa/prawa/prawa krawędź/dół; ten sam slot dzielą tylko
+  mody tej samej grupy konfliktu (test).
+- Modpacki `.mrpack`/`.zip` bez zmian (testy nadal OK).
+- Testy: Go 98/98 z `-race`, Python 57/57, kompilacja testów
+  Windows OK, `go vet` tylko wcześniejsze ostrzeżenia
+  `unsafe.Pointer` w kodzie Win32. Test katalogu sprawdza każdy mod:
+  paczka, `uses.json`, opis PL, kategoria; instalacja z biblioteki
+  na mocku, konflikty grup, GRAJ bez zooma + wyłączanie starego.
+- Lokalny `.exe` 1.4.4: 11822080 bajtów, PE32+ GUI x86-64,
+  niepodpisany, SHA-256
+  `eb608216c29a0d10cf46ee664d45478aa921e907b5408015f60284a7627a783f`.
+- **Nieprzetestowane w grze na Windows Jakuba**: GUI normal/max,
+  wyszukiwarka/filtr na żywo, GRAJ z wieloma włączonymi modami
+  (native-build), HUD przy wielu modach, InfiniteZoom C + kółko.
+  Paczki i logika przetestowane lokalnie; decyduje jego test.
+
 Data: 2026-12-17. Kod jest opublikowany w repozytorium
 `komputerowy/horizon-launcher-plus`. **Kod w repozytorium to nie to samo
 co pobieralny plik**: gotowy `.exe` pojawia się w GitHub Releases po
@@ -505,7 +552,11 @@ Nie wyciągamy tokenów ani danych logowania; nie używamy wewnętrznego
    potwierdzenie modów natywnych/częściowych, włączanie/wyłączanie,
    wyszukiwanie i instalacja projektów z rejestru/Modrinth przez CLI,
    aktualizacje modów, resource/shader packi, data packi światów,
-   import modpacków przez oficjalne CLI.
+   modpacki .mrpack/.zip: raport mod po modzie z licznikiem
+   (w całości/częściowo/wymaga portu/niepotrzebny), lokalna instalacja
+   osadzonej części (mody/resourcepacki/configi/overrides, cache
+   SHA-256, kopie zapasowe), pliki tylko z manifestu pobiera oficjalne
+   CLI (fallback na instalację lokalną po błędzie CLI).
 6. **Ustawienia gry** — presety Wydajność/Zbalansowany/Daleki widok/
    Maksymalny, własny render 2–64 i LOD 0/64/128/256/512/1024 (tylko
    zweryfikowane klucze `renderDistance`/`lodDistance`), kopie zapasowe
@@ -616,3 +667,71 @@ Preferowane Go 1.22 (runtime działa pod Wine 9 i starszym Windows 10).
 6. Benchmark A/B/C wg `BENCHMARK.md` — dopiero potem oceniać parytet FPS.
 
 Publikacja na GitHubie odbywa się za zgodą Jakuba.
+
+## Biblioteka przetłumaczonych modów + GUI (2026-12-27, lokalnie, bez GitHuba)
+
+Na prośbę Jakuba („biblioteka w launcherze z modami, które są
+przetłumaczone, dodaj jak najwięcej się tylko da, żeby wszystkie
+działały poprawnie; GUI nie jest idealne, podgląd nie przypomina
+pobranego launchera”) wersja nadal **1.4.4**:
+
+- Nowa sekcja sidebaru **„Biblioteka modów”** (10 sekcji; sidebar
+  zagęszczony 146+i*48, ikona książek). Katalog **22 modów**
+  osadzonych w `.exe` (`go:embed`, `windows-app/mods/` + zoommod):
+  zoom bez limitu (C+kółko), InfiniteZoom 1.0.1 (C+kółko, kamera
+  max 128 bloków), lornetka (X), licznik FPS (F6), współrzędne XYZ
+  (F7), kompas (F8), zegar w grze (F9), prędkościomierz, odległość
+  celu, keystrokes WASD, licznik CPS, pełna jasność (B), toggle
+  sprint, toggle sneak (V), bez przechyłu kamery przy obrażeniach,
+  ukryj rękę (H), stabilne FOV, bez mgły, czysta woda, dynamiczne
+  FPS w tle, dalsza kamera F5, F5 bez widoku z przodu. Każdy mod:
+  samodzielne źródło Rust na publicznym API Horizona (829 hooków
+  SDK), polski opis/config, `uses.json` z oficjalnego
+  `cargo-horizon-mod build`, `check --uses` i `fits` OK dla każdej
+  paczki, testy jednostkowe. Instalacja jednym kliknięciem do
+  wybranej instancji, włącz/wyłącz, status; GRAJ synchronizuje
+  włączone mody biblioteki i buduje je przez native-build (jedna
+  zgoda na kod natywny, wspólna z zoomem; odmowa = gra bez zoomu
+  i modów biblioteki). Konflikt zoom/InfiniteZoom/lornetka (ten sam
+  hook `zoom`) launcher rozwiązuje sam z polskim komunikatem.
+- Niemożliwe przez brak API: brak kołysania kamery (brak hooka
+  view bobbing; `hurt_camera` to tylko przechył obrażeń),
+  wytrzymałość narzędzia/armora na HUD (brak max durability),
+  ping na HUD (latency tylko w tab_list), auto-jump i zmiana
+  czułości myszy (opcje read-only).
+- GUI: ramki pól i aktywnej sekcji przyciemnione (Border
+  25,29,46; BorderActive 64,47,114; słabsza poświata), status
+  stopki skrócony („uruchomiona.” / „błąd startu.”). Podgląd
+  renderowany wiernie 1:1 (`windows-app/tools/make_preview.py`):
+  ikony sidebaru, profil NOVANITY_, wartości pól, badge LOD 1024,
+  GRAJ wyśrodkowany z ▶ i „Uruchom grę”, miękka mgławica;
+  `dist/horizon-launcher-plus-1.4.4-podglad.png` (Start) i
+  `dist/horizon-launcher-plus-1.4.4-biblioteka-podglad.png`.
+  To odwzorowanie, nie zrzut z Windows — decyduje test Jakuba.
+- Testy: Rust modów biblioteki 29/29, Go PASS (104 testy, w tym
+  7 biblioteki: katalog/paczki/uses.json, instalacja mock
+  instancji, konflikt zoomów, sync GRAJ), Go `-race` PASS,
+  Python 55/55, kompilacja testów Windows OK, check/fits 21/21
+  paczek biblioteki (+ zoom wbudowany jak wcześniej).
+- Lokalny `.exe` 1.4.4: 7 474 688 bajtów, PE32+ GUI x86-64,
+  niepodpisany, SHA-256
+  `f6426e674992b29c03db4fc6c2c3ff9e3c969711d472d0b32d76f044ef4a20fd`.
+  **Nie opublikowano na GitHubie.**
+
+## 2026-12-28 — usunięty dawny zoom, zero śladu
+- Dawny zoom launchera usunięty całkowicie z kodu, tekstów,
+  ustawień i binarki (grep/strings: 0 wystąpień nazwy i tekstów).
+  Jedyny zoom to InfiniteZoom z Biblioteki modów (203 mody),
+  włączany ręcznie; GRAJ po cichu kasuje resztki dawnego moda
+  z instancji (plik .hmod, wpis, config) — neutralny komunikat
+  „Uporządkowano mody instancji.”
+- Zgoda na kod natywny pod neutralną nazwą ustawienia; config
+  InfiniteZoom w Ustawieniach gry bez zmian.
+- Testy: Go + race PASS (w tym nowa regresja czyszczenia
+  instancji i braku śladów w źródłach), Python 57/57, kompilacja
+  testów Windows OK.
+- Lokalny `.exe` 1.4.4: 11 827 200 bajtów, PE32+ GUI x86-64,
+  niepodpisany, SHA-256
+  `bd289d3c76ca5838cf411df66bc42e32f57870b1eb2ef25989a7631c045cd832`.
+  **Nie opublikowano na GitHubie.** Czeka test Jakuba:
+  InfiniteZoom C + kółko w grze po GRAJ.

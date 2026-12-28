@@ -509,7 +509,7 @@ type homeStatusData struct {
 	LOD          int
 	Mods         int
 	ScanKnown    bool
-	ZoomMax      int // 0 = bez limitu
+	ZoomText     string // prawdziwy stan zooma z biblioteki
 }
 
 // formatHomeStatus is intentionally short and path-free. Full paths live
@@ -518,7 +518,7 @@ func formatHomeStatus(d homeStatusData) string {
 	if d.Loading && d.InstanceName == "" && !d.AccountKnown {
 		return "Startuję… sprawdzam Horizon w tle.\n" +
 			"Okno jest już gotowe; instancja i konto pojawią się etapami.\n\n" +
-			"Zoom bez limitu: przytrzymaj C i kręć kółkiem — każde kręcenie przybliża bardziej."
+			"Zoom: dodaj InfiniteZoom z Biblioteki modów (C + kółko) — launcher nie włącza go sam."
 	}
 	var b strings.Builder
 	if d.CLIFound {
@@ -552,11 +552,12 @@ func formatHomeStatus(d homeStatusData) string {
 	case d.Loading:
 		b.WriteString("• Odświeżam status w tle…")
 	case d.ScanKnown:
-		fmt.Fprintf(&b, "• Widok: render %d, LOD %d, modów: %d  •  Zoom: %s (C + kółko)",
-			d.Render, d.LOD, d.Mods, zoomMaxLabel(d.ZoomMax))
+		fmt.Fprintf(&b, "• Widok: render %d, LOD %d, modów: %d  •  %s",
+			d.Render, d.LOD, d.Mods, firstNonEmpty(d.ZoomText,
+				"Zoom: brak — dodaj InfiniteZoom z Biblioteki"))
 	default:
-		fmt.Fprintf(&b, "• Zoom: %s. Przytrzymaj C i kręć kółkiem myszy.",
-			zoomMaxLabel(d.ZoomMax))
+		fmt.Fprintf(&b, "• %s", firstNonEmpty(d.ZoomText,
+			"Zoom: dodaj InfiniteZoom z Biblioteki modów (C + kółko)."))
 	}
 	return b.String()
 }
@@ -579,7 +580,7 @@ type instanceScan struct {
 	ValidateMsg   string
 }
 
-func scanInstance(inst InstanceCandidate, zoomMax int) instanceScan {
+func scanInstance(inst InstanceCandidate) instanceScan {
 	scan := instanceScan{Path: inst.Path, Known: true, Datapacks: map[string][]PackInfo{}}
 	if inst.Path == "" {
 		scan.ValidateMsg = "Folder instancji nie jest znany lokalnie — wybierz go ręcznie w sekcji Instancje."
@@ -598,7 +599,7 @@ func scanInstance(inst InstanceCandidate, zoomMax int) instanceScan {
 		scan.Datapacks[world] = worldDatapacks(inst.Path, world)
 	}
 	scan.Backups = listConfigBackups(inst.Path)
-	scan.ZoomText = builtinZoomStatus(inst.Path, zoomMax).Describe()
+	scan.ZoomText = libraryZoomStatusText(inst.Path)
 	return scan
 }
 

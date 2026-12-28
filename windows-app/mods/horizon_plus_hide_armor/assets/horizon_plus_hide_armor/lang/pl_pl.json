@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_hide_armor.players_only": "Tylko gracze",
+  "setting.horizon_plus_hide_armor.players_only.tooltip": "Ukrywaj zbroję tylko na graczach, nie na mobach.",
+  "setting.horizon_plus_hide_armor.hide_elytra": "Ukrywaj też elytrę",
+  "setting.horizon_plus_hide_armor.hide_elytra.tooltip": "Elytra znika razem ze zbroją."
+}

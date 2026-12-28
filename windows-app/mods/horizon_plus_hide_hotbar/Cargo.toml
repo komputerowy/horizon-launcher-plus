@@ -1,0 +1,13 @@
+[package]
+name = "horizon-plus-hide-hotbar"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Ukryj hotbar — mod biblioteki Horizon Launcher Plus."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }

@@ -1,0 +1,5 @@
+{
+  "key.horizon_plus_hud_hide_key.cycle": "Ukryj HUD: przełącz",
+  "setting.horizon_plus_hud_hide_key.skip_no_hud": "Pomijaj etap bez HUD",
+  "setting.horizon_plus_hud_hide_key.skip_no_hud.tooltip": "F10 przełącza od razu między pełnym HUD a całkowitym ukryciem."
+}

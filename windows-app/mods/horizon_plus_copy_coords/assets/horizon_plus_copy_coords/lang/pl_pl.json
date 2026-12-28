@@ -1,0 +1,5 @@
+{
+  "key.horizon_plus_copy_coords.copy": "Kopiuj współrzędne",
+  "setting.horizon_plus_copy_coords.with_dimension": "Doklejaj wymiar",
+  "setting.horizon_plus_copy_coords.with_dimension.tooltip": "Współrzędne z nazwą wymiaru."
+}

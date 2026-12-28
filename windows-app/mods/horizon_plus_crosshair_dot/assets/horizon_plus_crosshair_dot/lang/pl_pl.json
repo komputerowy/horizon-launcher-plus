@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_crosshair_dot.color": "Kolor kropki",
+  "setting.horizon_plus_crosshair_dot.color.tooltip": "Kolor celownika-kropki.",
+  "setting.horizon_plus_crosshair_dot.size_px": "Rozmiar kropki (piksele GUI)",
+  "setting.horizon_plus_crosshair_dot.size_px.tooltip": "Średnica kropki."
+}

@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_drop_lock.double_press": "Tryb podwójnego Q",
+  "setting.horizon_plus_drop_lock.double_press.tooltip": "Wyrzucanie dopiero po szybkim podwójnym Q; bez tego Q jest zablokowane całkowicie.",
+  "setting.horizon_plus_drop_lock.window_ms": "Okno podwójnego Q (ms)",
+  "setting.horizon_plus_drop_lock.window_ms.tooltip": "Maksymalny odstęp między wciśnięciami Q."
+}

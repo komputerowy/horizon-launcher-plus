@@ -1,0 +1,8 @@
+{
+  "setting.horizon_plus_crosshair_cross.color": "Kolor krzyża",
+  "setting.horizon_plus_crosshair_cross.color.tooltip": "Kolor celownika-krzyża.",
+  "setting.horizon_plus_crosshair_cross.arm_px": "Długość ramion (piksele GUI)",
+  "setting.horizon_plus_crosshair_cross.arm_px.tooltip": "Długość każdego ramienia krzyża.",
+  "setting.horizon_plus_crosshair_cross.gap_px": "Przerwa w środku (piksele GUI)",
+  "setting.horizon_plus_crosshair_cross.gap_px.tooltip": "Odległość ramion od środka ekranu."
+}

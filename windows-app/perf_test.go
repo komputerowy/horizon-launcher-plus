@@ -10,8 +10,9 @@ import (
 	"time"
 )
 
-// Regresja wydajności 1.4.0: statyczne owner-draw i cache tła są
-// dozwolone, ale GUI nie może wrócić do hover, timera myszy ani pełnego
+// Regresja wydajności: statyczne owner-draw i cache tła są dozwolone,
+// hover jest wyłącznie zdarzeniowy (subclass + TrackMouseEvent), ale
+// GUI nie może wrócić do timera/pollingu myszy ani pełnego
 // RedrawWindow. Start buduje tylko Start; alpha to opcja użytkownika.
 func TestLightweightGUIPath(t *testing.T) {
 	files := []string{"main_windows.go", "launcher_windows.go", "launcher_ui.go", "theme_windows.go"}
@@ -26,7 +27,6 @@ func TestLightweightGUIPath(t *testing.T) {
 	src := all.String()
 	for _, forbidden := range []string{
 		"GetCursorPos", "WindowFromPoint", "hoveredBtn", "focusedBtn",
-		"TrackMouseEvent", "wmMouseMove",
 	} {
 		if strings.Contains(src, forbidden) {
 			t.Errorf("ścieżka GUI zawiera zakazany mechanizm %q", forbidden)
@@ -37,6 +37,8 @@ func TestLightweightGUIPath(t *testing.T) {
 	}
 	for _, required := range []string{
 		"bsOwnerDraw", "cardClassName", "ensureBackgroundCache",
+		"TrackMouseEvent", "tmeLeave", "wmMouseLeave", "wmMouseMove",
+		"installHoverSubclass", "drawGlowRings", "linkFieldFrame",
 		"invalidateBackgroundCache", "drawNavIcon", "updateProfile",
 		"wsClipChildren", "wsClipSiblings", "ensureSection", "sectionBuilt",
 		"applyPersonalization", "SetLayeredWindowAttributes",

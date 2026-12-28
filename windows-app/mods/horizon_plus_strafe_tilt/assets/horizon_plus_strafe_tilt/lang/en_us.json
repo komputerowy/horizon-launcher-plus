@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_strafe_tilt.angle": "Kąt przechyłu (stopnie)",
+  "setting.horizon_plus_strafe_tilt.angle.tooltip": "Maksymalny przechył kamery przy strafie."
+}

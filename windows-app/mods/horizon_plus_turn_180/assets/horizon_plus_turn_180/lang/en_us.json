@@ -1,0 +1,5 @@
+{
+  "key.horizon_plus_turn_180.turn": "Obrót o 180 stopni",
+  "setting.horizon_plus_turn_180.level_pitch": "Zeruj pochylenie kamery",
+  "setting.horizon_plus_turn_180.level_pitch.tooltip": "Po obrocie kamera patrzy prosto przed siebie."
+}

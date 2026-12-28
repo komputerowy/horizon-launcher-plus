@@ -1,0 +1,14 @@
+[package]
+name = "infinitezoom"
+version = "1.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Unofficial clean-room port of the InfiniteZoom (Fabric) behaviour to a native Horizon mod: hold C, scroll to zoom without a limit."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The pinned SDK, fetched into .horizon/sdk/ by the Horizon launcher/tool.
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }

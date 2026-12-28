@@ -1,0 +1,13 @@
+[package]
+name = "horizon-plus-turn-180"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Obrót o 180 stopni — mod biblioteki Horizon Launcher Plus."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }

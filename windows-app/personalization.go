@@ -164,6 +164,7 @@ type uiPalette struct {
 	Button       uint32
 	Button2      uint32
 	Border       uint32
+	BorderActive uint32 // ciemna granatowo-fioletowa ramka hover/focus/aktywnej sekcji
 	Text         uint32
 	Muted        uint32
 	SidebarText  uint32
@@ -173,6 +174,10 @@ type uiPalette struct {
 	Play         uint32
 	Play2        uint32
 	Success      uint32
+	Warning      uint32 // ostrzeżenia (status Startu)
+	Danger       uint32 // tło akcji destrukcyjnych (stonowana czerwień)
+	DangerText   uint32 // tekst akcji destrukcyjnych
+	OnAccent     uint32 // tekst na akcencie/GRAJ/awatarze
 	Dark         bool
 }
 
@@ -222,11 +227,14 @@ func paletteForSettings(settings LauncherSettings) uiPalette {
 			BG: colorRef(8, 10, 18), BG2: colorRef(13, 15, 27),
 			Header: colorRef(13, 16, 27), Sidebar: colorRef(10, 13, 22),
 			Panel: colorRef(20, 24, 38), Card: colorRef(17, 21, 34),
-			Card2: colorRef(23, 28, 44), Input: colorRef(24, 29, 45),
+			Card2: colorRef(23, 28, 44), Input: colorRef(22, 27, 42),
 			Button: colorRef(24, 29, 45), Button2: colorRef(30, 36, 54),
-			Border: colorRef(52, 60, 84), Text: colorRef(244, 246, 252),
-			Muted: colorRef(178, 186, 205), SidebarText: colorRef(238, 241, 250),
-			SidebarMuted: colorRef(164, 174, 196), Dark: true,
+			// Miękkie granatowo-fioletowe obramówki i nie-czysto-biały
+			// tekst jak na referencji (jasne ramki pól i biały sidebar
+			// raziły na zrzucie Jakuba).
+			Border: colorRef(30, 36, 56), BorderActive: colorRef(76, 58, 132), Text: colorRef(228, 232, 244),
+			Muted: colorRef(160, 168, 190), SidebarText: colorRef(205, 212, 230),
+			SidebarMuted: colorRef(148, 158, 182), Dark: true,
 		}
 	case "ciemny":
 		palette = uiPalette{
@@ -297,6 +305,14 @@ func paletteForSettings(settings LauncherSettings) uiPalette {
 		palette.Button2 = palette.Panel
 	}
 	palette.Accent = accentColor(settings.Accent, palette.Dark)
+	if palette.BorderActive == 0 {
+		// Ramka aktywna/hover: ciemny miks obramówki z akcentem,
+		// nigdy jasna lawenda/biel (korekta Jakuba: biała obramówka).
+		br, bg, bb := colorRGB(palette.Border)
+		ar, ag, ab := colorRGB(palette.Accent)
+		mix := func(a, b int32) uint32 { return uint32(a + (b-a)*55/100) }
+		palette.BorderActive = colorRef(mix(br, ar), mix(bg, ag), mix(bb, ab))
+	}
 	palette.Accent2 = palette.Accent
 	palette.Play = palette.Accent
 	palette.Play2 = palette.Accent
@@ -308,8 +324,16 @@ func paletteForSettings(settings LauncherSettings) uiPalette {
 	}
 	if palette.Dark {
 		palette.Success = colorRef(74, 222, 128)
+		palette.Warning = colorRef(251, 191, 36)
+		palette.Danger = colorRef(58, 26, 34)
+		palette.DangerText = colorRef(248, 168, 168)
+		palette.OnAccent = colorRef(240, 238, 255)
 	} else {
 		palette.Success = colorRef(22, 101, 52)
+		palette.Warning = colorRef(146, 90, 0)
+		palette.Danger = colorRef(254, 226, 226)
+		palette.DangerText = colorRef(153, 27, 27)
+		palette.OnAccent = colorRef(255, 255, 255)
 	}
 	return palette
 }

@@ -1,0 +1,5 @@
+{
+  "key.horizon_plus_toggle_attack.toggle": "Toggle ataku: przełącz",
+  "setting.horizon_plus_toggle_attack.confirm": "Rozumiem ryzyko regulaminów",
+  "setting.horizon_plus_toggle_attack.confirm.tooltip": "Potwierdzenie w Configu; bez niego klawisz nie włączy ataku."
+}

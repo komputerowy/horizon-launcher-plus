@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_no_music.enabled": "Włącz wyciszenie muzyki",
+  "setting.horizon_plus_no_music.enabled.tooltip": "Wyłącz, żeby muzyka wróciła.",
+  "setting.horizon_plus_no_music.volume": "Głośność muzyki",
+  "setting.horizon_plus_no_music.volume.tooltip": "0 = brak muzyki, 1 = normalnie."
+}

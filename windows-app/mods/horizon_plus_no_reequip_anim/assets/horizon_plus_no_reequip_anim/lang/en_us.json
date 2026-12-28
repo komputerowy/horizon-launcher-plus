@@ -1,0 +1,4 @@
+{
+  "setting.horizon_plus_no_reequip_anim.instant": "Natychmiastowa podmiana przedmiotu",
+  "setting.horizon_plus_no_reequip_anim.instant.tooltip": "Bez animacji, gdy zmienia się tylko wytrzymałość/NBT."
+}

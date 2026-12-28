@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_no_particles.block_all": "Blokuj cząstki",
+  "setting.horizon_plus_no_particles.block_all.tooltip": "Wyłącz, żeby cząstki wróciły bez wyłączania moda.",
+  "setting.horizon_plus_no_particles.keep_every_second": "Zostaw co drugą cząstkę",
+  "setting.horizon_plus_no_particles.keep_every_second.tooltip": "Łagodniejszy tryb: połowa cząstek zostaje."
+}

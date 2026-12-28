@@ -1,0 +1,6 @@
+{
+  "setting.horizon_plus_mute_villagers.enabled": "Włącz wyciszenie wieśniaków",
+  "setting.horizon_plus_mute_villagers.enabled.tooltip": "Wyłącz, żeby wieśniacy znów było słychać.",
+  "setting.horizon_plus_mute_villagers.volume": "Głośność wieśniaków",
+  "setting.horizon_plus_mute_villagers.volume.tooltip": "0 = cisza, 1 = normalnie."
+}
